@@ -1,8 +1,66 @@
 import { supabase } from '../lib/supabase';
 import type { BadgeType } from '../types/badges';
+import {
+  isNotificationType,
+  type NotificationType,
+} from '../types/notifications';
+
+export interface PostPoll {
+  id: string;
+  post_id: string;
+  options: string[];
+  votes: number[];
+  totalVotes: number;
+  selectedOption: number | null;
+}
+
+// Get poll data and the current user's selection for one or more posts.
+export async function getPostPolls(postIds: string[], userId?: string) {
+  if (postIds.length === 0) return { pollsByPostId: new Map<string, PostPoll>() };
+
+  const { data: polls, error: pollError } = await supabase
+    .from('post_polls')
+    .select('id, post_id, options')
+    .in('post_id', postIds);
+
+  if (pollError || !polls) return { pollsByPostId: new Map<string, PostPoll>() };
+
+  const { data: votes } = await supabase
+    .from('post_poll_votes')
+    .select('post_id, option_index, user_id')
+    .in('post_id', postIds);
+
+  const pollsByPostId = new Map<string, PostPoll>();
+
+  for (const poll of polls) {
+    const options = Array.isArray(poll.options)
+      ? poll.options.filter((option: unknown): option is string => typeof option === 'string')
+      : [];
+    const pollVotes = (votes || []).filter(vote => vote.post_id === poll.post_id);
+    const voteCounts = options.map((_, index) =>
+      pollVotes.filter(vote => vote.option_index === index).length
+    );
+    const selectedVote = userId
+      ? pollVotes.find(vote => vote.user_id === userId)
+      : undefined;
+
+    pollsByPostId.set(poll.post_id, {
+      id: poll.id,
+      post_id: poll.post_id,
+      options,
+      votes: voteCounts,
+      totalVotes: pollVotes.length,
+      selectedOption: typeof selectedVote?.option_index === 'number'
+        ? selectedVote.option_index
+        : null
+    });
+  }
+
+  return { pollsByPostId };
+}
 
 // Get posts (with user profile info)
-export const getPosts = async (limit = 20, offset = 0) => {
+export const getPosts = async (limit = 20, offset = 0, userId?: string) => {
   try {
     const { data, error } = await supabase
       .from('posts')
@@ -30,7 +88,14 @@ export const getPosts = async (limit = 20, offset = 0) => {
         profiles: profileMap.get(post.user_id) || null
       }));
 
-      return { data: postsWithProfiles, error: null };
+      const pollPosts = await getPostPolls(data.map(post => post.id), userId);
+      return {
+        data: postsWithProfiles.map(post => ({
+          ...post,
+          poll: pollPosts.pollsByPostId.get(post.id) || null
+        })),
+        error: null
+      };
     }
 
     return { data: data || [], error: null };
@@ -41,7 +106,12 @@ export const getPosts = async (limit = 20, offset = 0) => {
 };
 
 // Create a new post (supports single or multiple image URLs)
-export const createPost = async (userId: string, content: string, mediaUrls?: string | string[]) => {
+export const createPost = async (
+  userId: string,
+  content: string,
+  mediaUrls?: string | string[],
+  pollOptions?: string[]
+) => {
   let mediaPayload: string | null = null;
   if (Array.isArray(mediaUrls)) {
     const valid = mediaUrls.filter(u => typeof u === 'string' && u.trim().length > 0);
@@ -57,6 +127,50 @@ export const createPost = async (userId: string, content: string, mediaUrls?: st
   const { data, error } = await supabase
     .from('posts')
     .insert([{ user_id: userId, content, media_url: mediaPayload }])
+    .select()
+    .single();
+
+  if (error || !data) return { data, error };
+
+  const normalizedOptions = pollOptions
+    ?.map(option => option.trim())
+    .filter((option, index, all) => option.length > 0 && all.indexOf(option) === index);
+
+  if (normalizedOptions && normalizedOptions.length >= 2) {
+    const { error: pollError } = await supabase
+      .from('post_polls')
+      .insert([{ post_id: data.id, options: normalizedOptions }]);
+
+    if (pollError) {
+      await supabase.from('posts').delete().eq('id', data.id);
+      return { data: null, error: pollError };
+    }
+  }
+
+  return { data: [data], error: null };
+};
+
+export const voteInPostPoll = async (
+  postId: string,
+  userId: string,
+  optionIndex: number
+) => {
+  const { data: poll } = await supabase
+    .from('post_polls')
+    .select('options')
+    .eq('post_id', postId)
+    .maybeSingle();
+
+  if (!poll || !Array.isArray(poll.options) || optionIndex < 0 || optionIndex >= poll.options.length) {
+    return { data: null, error: { message: 'Invalid poll option' } };
+  }
+
+  const { data, error } = await supabase
+    .from('post_poll_votes')
+    .upsert(
+      [{ post_id: postId, user_id: userId, option_index: optionIndex }],
+      { onConflict: 'post_id,user_id' }
+    )
     .select();
 
   return { data, error };
@@ -653,7 +767,7 @@ interface Notification {
   id: string;
   recipient_id: string;
   actor_id: string;
-  type: 'post_like' | 'post_comment' | 'comment_like' | 'follow' | 'admin_message';
+  type: NotificationType;
   post_id?: string | null;
   comment_id?: string | null;
   message?: string | null;
@@ -671,7 +785,7 @@ interface Notification {
 const createNotification = async (
   recipientId: string,
   actorId: string,
-  type: 'post_like' | 'post_comment' | 'comment_like' | 'follow' | 'admin_message',
+  type: NotificationType,
   postId?: string | null,
   commentId?: string | null,
   message?: string | null
@@ -728,10 +842,13 @@ export const getNotifications = async (userId: string, limit = 20, offset = 0) =
 
       const profileMap = new Map(profiles?.map(p => [p.id, p]));
 
-      const notificationsWithActors: Notification[] = data.map(notification => ({
-        ...notification,
-        actor: profileMap.get(notification.actor_id) || undefined,
-      }));
+      const notificationsWithActors: Notification[] = data
+        .filter((notification) => isNotificationType(notification.type))
+        .map(notification => ({
+          ...notification,
+          type: notification.type as NotificationType,
+          actor: profileMap.get(notification.actor_id) || undefined,
+        }));
 
       return { data: notificationsWithActors, error: null };
     }

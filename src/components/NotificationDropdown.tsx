@@ -9,18 +9,13 @@ import {
 } from '../services/social';
 import { useRouter } from '../hooks/useRouter';
 import { useAuth } from '../hooks/useAuth';
+import type { NotificationType } from '../types/notifications';
 
 interface Notification {
   id: string;
   recipient_id: string;
   actor_id: string;
-  type:
-    | 'post_like'
-    | 'post_comment'
-    | 'comment_like'
-    | 'follow'
-    | 'admin_message'
-    | 'system';
+  type: NotificationType;
   post_id?: string | null;
   comment_id?: string | null;
   message?: string | null;

@@ -66,7 +66,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { AdminSeasons } from './pages/admin/AdminSeasons';
 import { AdminMinecraft } from './pages/admin/AdminMinecraft';
 import { AdminAchievements } from './pages/admin/AdminAchievements';
-import { AdminLayout } from './pages/admin/AdminPanelPage';
 import { AdminAfk } from './pages/admin/AdminAfk';
 import { AdminMemories } from './pages/admin/AdminMemories';
 import { MemoriesPage } from './pages/MemoriesPage';
@@ -793,10 +792,6 @@ function AppContent() {
 
     if (path === '/store/checkout') {
       return <StoreCheckoutPage />;
-    }
-
-    if (path === '/admin/pages') {
-      return <AdminPages />;
     }
 
     return (

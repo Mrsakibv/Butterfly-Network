@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Heart, MessageCircle, Share2, ChevronLeft, ChevronRight, Check, UserPlus, UserMinus, MoreVertical, Trash2, Edit2, Bookmark } from 'lucide-react';
-import { getLikeCount, checkUserLiked, likePost, unlikePost, followUser, unfollowUser, checkIsFollowing, deletePost, checkIsSaved, savePost, unsavePost } from '../../services/social';
+import { Heart, MessageCircle, Share2, ChevronLeft, ChevronRight, Check, UserPlus, UserMinus, MoreVertical, Trash2, Edit2, Bookmark, BarChart3 } from 'lucide-react';
+import { getLikeCount, checkUserLiked, likePost, unlikePost, followUser, unfollowUser, checkIsFollowing, deletePost, checkIsSaved, savePost, unsavePost, getPostPolls, voteInPostPoll, type PostPoll } from '../../services/social';
 import { useAuth } from '../../hooks/useAuth';
 import { CommentSection } from './CommentSection';
 import { RoleBadge } from './RoleBadge';
@@ -19,6 +19,7 @@ interface Post {
   created_at: string;
   updated_at?: string;
   user_id: string;
+  poll?: PostPoll | null;
   profiles?: {
     id?: string;
     username?: string;
@@ -62,6 +63,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
   // Bookmark state
   const [isSaved, setIsSaved] = useState(false);
   const [savingPost, setSavingPost] = useState(false);
+  const [poll, setPoll] = useState<PostPoll | null>(post.poll || null);
+  const [pollVoting, setPollVoting] = useState(false);
 
   // Parse images from media_url (either JSON array string or plain URL string)
   const images: string[] = React.useMemo(() => {
@@ -86,7 +89,16 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
     loadLikes();
     loadFollowStatus();
     loadSavedStatus();
+    loadPoll();
   }, [post.id, user]);
+
+  const loadPoll = async () => {
+    if (post.poll) {
+      setPoll(post.poll);
+    }
+    const { pollsByPostId } = await getPostPolls([post.id], user?.id);
+    setPoll(pollsByPostId.get(post.id) || null);
+  };
 
   const loadLikes = async () => {
     const { count } = await getLikeCount(post.id);
@@ -110,6 +122,33 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
       const { isSaved } = await checkIsSaved(post.id, user.id);
       setIsSaved(isSaved);
     }
+  };
+
+  const handlePollVote = async (optionIndex: number) => {
+    if (!user || !poll || pollVoting || poll.selectedOption === optionIndex) return;
+
+    setPollVoting(true);
+    const previousPoll = poll;
+    const optimisticVotes = [...poll.votes];
+    if (poll.selectedOption !== null) {
+      optimisticVotes[poll.selectedOption] = Math.max(0, optimisticVotes[poll.selectedOption] - 1);
+    }
+    optimisticVotes[optionIndex] = (optimisticVotes[optionIndex] || 0) + 1;
+    setPoll({
+      ...poll,
+      votes: optimisticVotes,
+      totalVotes: poll.selectedOption === null ? poll.totalVotes + 1 : poll.totalVotes,
+      selectedOption: optionIndex
+    });
+
+    const { error } = await voteInPostPoll(post.id, user.id, optionIndex);
+    if (error) {
+      setPoll(previousPoll);
+      console.error('Poll vote error:', error);
+    } else {
+      await loadPoll();
+    }
+    setPollVoting(false);
   };
 
   const handleLike = async () => {
@@ -418,6 +457,59 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
             <p className="text-slate-100 text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
               {post.content}
             </p>
+          </div>
+        )}
+
+        {poll && (
+          <div className="mx-5 mb-4 space-y-2.5 rounded-2xl border border-purple-500/20 bg-black/30 p-4">
+            <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+              <BarChart3 className="h-4 w-4" />
+              Poll
+              <span className="ml-auto normal-case tracking-normal text-slate-500">
+                {poll.totalVotes} {poll.totalVotes === 1 ? 'vote' : 'votes'}
+              </span>
+            </div>
+            {poll.options.map((option, index) => {
+              const voteCount = poll.votes[index] || 0;
+              const percentage = poll.totalVotes > 0
+                ? Math.round((voteCount / poll.totalVotes) * 100)
+                : 0;
+              const selected = poll.selectedOption === index;
+
+              return (
+                <button
+                  key={`${option}-${index}`}
+                  type="button"
+                  onClick={() => handlePollVote(index)}
+                  disabled={!user || pollVoting}
+                  className={`relative w-full overflow-hidden rounded-xl border px-3.5 py-3 text-left transition-all ${
+                    selected
+                      ? 'border-purple-400/60 bg-purple-500/10'
+                      : 'border-white/10 bg-white/[0.03] hover:border-purple-500/40 hover:bg-purple-500/[0.07]'
+                  } disabled:cursor-not-allowed disabled:opacity-60`}
+                >
+                  <div
+                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-purple-600/35 to-violet-500/20 transition-all duration-500"
+                    style={{ width: `${percentage}%` }}
+                  />
+                  <div className="relative flex items-center gap-2">
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      selected
+                        ? 'border-purple-300 bg-purple-500'
+                        : 'border-white/20 bg-black/40'
+                    }`}>
+                      {selected && <Check className="h-3 w-3 text-white" />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-100">
+                      {option}
+                    </span>
+                    {(poll.selectedOption !== null || poll.totalVotes > 0) && (
+                      <span className="text-xs font-bold text-purple-200">{percentage}%</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
 

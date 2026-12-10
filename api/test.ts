@@ -1,3 +1,5 @@
+import { hasValidMinecraftApiKey } from './auth';
+
 export default function handler(
   req: any,
   res: any
@@ -19,7 +21,7 @@ export default function handler(
     });
   }
 
-  if (apiKey !== expectedKey) {
+  if (!hasValidMinecraftApiKey(apiKey, expectedKey)) {
     return res.status(401).json({
       success: false,
       message: 'Unauthorized.',

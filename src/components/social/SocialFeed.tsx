@@ -50,7 +50,7 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ refresh = 0 }) => {
       const limit = user ? POSTS_PER_PAGE : 20;
       const currentOffset = reset ? 0 : offset;
 
-      const { data, error: fetchError } = await getPosts(limit, currentOffset);
+      const { data, error: fetchError } = await getPosts(limit, currentOffset, user?.id);
 
       if (fetchError) {
         setError('Failed to load posts');

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { hasValidMinecraftApiKey } from './auth';
 
 interface MinecraftAdvancementPayload {
   key: string;
@@ -196,10 +197,7 @@ export default async function handler(
       ? req.headers['x-api-key']
       : '';
 
-  if (
-    !receivedApiKey ||
-    receivedApiKey !== expectedApiKey
-  ) {
+  if (!hasValidMinecraftApiKey(receivedApiKey, expectedApiKey)) {
     return sendJson(res, 401, {
       success: false,
       message: 'Unauthorized.',

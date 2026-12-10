@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Send, Image as ImageIcon, Plus, X, Sparkles, Globe, ExternalLink, Loader2 } from 'lucide-react';
+import { Send, Image as ImageIcon, Plus, X, Sparkles, Globe, ExternalLink, Loader2, BarChart3, Trash2 } from 'lucide-react';
 import { createPost } from '../../services/social';
 import { useAuth } from '../../hooks/useAuth';
 import { useSocialPermission } from '../../hooks/useSocialPermission';
@@ -23,6 +23,8 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated }) => {
   const [error, setError] = useState('');
   const [username, setUsername] = useState<string>('Anonymous');
   const [minecraftUsername, setMinecraftUsername] = useState<string>('');
+  const [pollEnabled, setPollEnabled] = useState(false);
+  const [pollOptions, setPollOptions] = useState(['', '']);
 
   const MAX_LENGTH = 1000;
   const MAX_IMAGES = 6;
@@ -65,17 +67,41 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated }) => {
     setImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
+  const updatePollOption = (index: number, value: string) => {
+    setPollOptions(prev => prev.map((option, optionIndex) => optionIndex === index ? value : option));
+  };
+
+  const addPollOption = () => {
+    if (pollOptions.length < 6) setPollOptions(prev => [...prev, '']);
+  };
+
+  const removePollOption = (index: number) => {
+    if (pollOptions.length <= 2) return;
+    setPollOptions(prev => prev.filter((_, optionIndex) => optionIndex !== index));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!user || !canPost) return;
-    if (!content.trim() && imageUrls.length === 0) {
-      setError('Please provide text or at least one image.');
+    if (!content.trim() && imageUrls.length === 0 && !pollEnabled) {
+      setError('Please provide text, at least one image, or a poll.');
       return;
     }
     if (content.length > MAX_LENGTH) {
       setError(`Post content too long (max ${MAX_LENGTH} characters).`);
       return;
+    }
+    if (pollEnabled) {
+      const normalizedOptions = pollOptions.map(option => option.trim()).filter(Boolean);
+      if (normalizedOptions.length < 2) {
+        setError('Please add at least two poll options.');
+        return;
+      }
+      if (new Set(normalizedOptions.map(option => option.toLowerCase())).size !== normalizedOptions.length) {
+        setError('Poll options must be unique.');
+        return;
+      }
     }
 
     setLoading(true);
@@ -85,16 +111,33 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated }) => {
       const { error: postError } = await createPost(
         user.id,
         content.trim(),
-        imageUrls.length > 0 ? imageUrls : undefined
+        imageUrls.length > 0 ? imageUrls : undefined,
+        pollEnabled ? pollOptions : undefined
       );
 
       if (postError) {
-        setError('Failed to publish post. Please try again.');
+        const missingPollSetup =
+          pollEnabled &&
+          (postError.code === '42P01' ||
+            postError.code === 'PGRST205');
+        const missingPollPermissions =
+          pollEnabled &&
+          (postError.code === '42501' ||
+            /permission denied for table post_polls/i.test(postError.message || ''));
+        setError(
+          missingPollSetup
+            ? 'Poll database setup is missing. Run the updated social_tables_setup.sql in your Supabase SQL Editor, then try again.'
+            : missingPollPermissions
+              ? 'Poll database permissions are missing. Run the updated social_tables_setup.sql in your Supabase SQL Editor, then try again.'
+            : postError.message || 'Failed to publish post. Please try again.'
+        );
         console.error('Post creation error:', postError);
       } else {
         setContent('');
         setImageUrls([]);
         setCurrentInputUrl('');
+        setPollEnabled(false);
+        setPollOptions(['', '']);
         setIsOpen(false);
         onPostCreated?.();
       }
@@ -341,6 +384,73 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated }) => {
                   </div>
                 </div>
 
+                <div className="bg-black/30 border border-white/5 rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setPollEnabled(prev => !prev)}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                        pollEnabled
+                          ? 'border-purple-400/50 bg-purple-500/20 text-purple-200'
+                          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-purple-500/40'
+                      }`}
+                    >
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      {pollEnabled ? 'Poll enabled' : 'Add poll'}
+                    </button>
+                    {pollEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPollEnabled(false);
+                          setPollOptions(['', '']);
+                        }}
+                        className="text-xs font-semibold text-slate-400 hover:text-red-300"
+                      >
+                        Remove poll
+                      </button>
+                    )}
+                  </div>
+
+                  {pollEnabled && (
+                    <div className="space-y-2">
+                      {pollOptions.map((option, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={option}
+                            maxLength={80}
+                            onChange={(event) => updatePollOption(index, event.target.value)}
+                            placeholder={`Option ${index + 1}`}
+                            disabled={loading}
+                            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none transition-colors focus:border-purple-500/60"
+                          />
+                          {pollOptions.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => removePollOption(index)}
+                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                              title="Remove option"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {pollOptions.length < 6 && (
+                        <button
+                          type="button"
+                          onClick={addPollOption}
+                          className="flex items-center gap-1.5 text-xs font-semibold text-purple-300 hover:text-purple-200"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add another option
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {error && (
                   <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
                     {error}
@@ -360,7 +470,7 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated }) => {
 
                   <button
                     type="submit"
-                    disabled={loading || (!content.trim() && imageUrls.length === 0)}
+                    disabled={loading || (!content.trim() && imageUrls.length === 0 && !pollEnabled)}
                     className="flex items-center gap-2 bg-gradient-to-r from-purple-600 via-violet-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-7 py-2.5 rounded-xl font-bold text-sm shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all cursor-pointer"
                   >
                     {loading ? (

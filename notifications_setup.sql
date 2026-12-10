@@ -3,9 +3,10 @@ CREATE TABLE IF NOT EXISTS notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   recipient_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   actor_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  type TEXT NOT NULL CHECK (type IN ('post_like', 'post_comment', 'comment_like', 'follow')),
+  type TEXT NOT NULL CHECK (type IN ('post_like', 'post_comment', 'comment_like', 'follow', 'admin_message', 'system')),
   post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
   comment_id UUID REFERENCES comments(id) ON DELETE CASCADE,
+  message TEXT,
   is_read BOOLEAN DEFAULT false,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 );

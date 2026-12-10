@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { hasValidMinecraftApiKey } from '../auth';
 
 export default async function handler(
   req: any,
@@ -21,7 +22,7 @@ export default async function handler(
     });
   }
 
-  if (apiKey !== expectedKey) {
+  if (!hasValidMinecraftApiKey(apiKey, expectedKey)) {
     return res.status(401).json({
       success: false,
       message: 'Unauthorized.',

@@ -50,3 +50,31 @@ CREATE INDEX IF NOT EXISTS idx_likes_post_id ON likes(post_id);
 CREATE INDEX IF NOT EXISTS idx_likes_user_id ON likes(user_id);
 CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id);
 CREATE INDEX IF NOT EXISTS idx_comments_user_id ON comments(user_id);
+
+-- Poll support for social posts
+CREATE TABLE IF NOT EXISTS post_polls (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id UUID NOT NULL UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+  options JSONB NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS post_poll_votes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  option_index INTEGER NOT NULL CHECK (option_index >= 0),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  UNIQUE(post_id, user_id)
+);
+
+ALTER TABLE post_polls DISABLE ROW LEVEL SECURITY;
+ALTER TABLE post_poll_votes DISABLE ROW LEVEL SECURITY;
+
+GRANT SELECT ON post_polls, post_poll_votes TO anon, authenticated;
+GRANT INSERT ON post_polls TO authenticated;
+GRANT INSERT, UPDATE ON post_poll_votes TO authenticated;
+
+CREATE INDEX IF NOT EXISTS idx_post_polls_post_id ON post_polls(post_id);
+CREATE INDEX IF NOT EXISTS idx_post_poll_votes_post_id ON post_poll_votes(post_id);
+CREATE INDEX IF NOT EXISTS idx_post_poll_votes_user_id ON post_poll_votes(user_id);
