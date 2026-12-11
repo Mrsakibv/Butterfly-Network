@@ -14,7 +14,6 @@ import {
   Copy,
   Coins,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../hooks/useRouter';
 import { useAuth } from '../hooks/useAuth';
@@ -56,19 +55,6 @@ interface PaymentMethod {
   sort_order: number;
 }
 
-interface CreatedOrder {
-  order_id: string;
-  order_number: string;
-  product_name: string;
-  player_username: string;
-  original_amount: number;
-  discount_amount: number;
-  final_amount: number;
-  payment_status: string;
-  delivery_status: string;
-  new_balance?: number;
-}
-
 const formatPrice = (
   amount: number,
   currency: string
@@ -81,9 +67,32 @@ const formatPrice = (
   return `${symbol} ${Number(amount).toLocaleString()}`;
 };
 
+const readSavedOrderDraft = () => {
+  try {
+    const rawDraft = sessionStorage.getItem('pendingStoreOrder');
+    const draft: unknown = rawDraft ? JSON.parse(rawDraft) : null;
+    if (!draft || typeof draft !== 'object') return null;
+
+    const value = draft as Record<string, unknown>;
+    const productId = new URLSearchParams(window.location.search).get('product');
+    if (value.productId !== productId) return null;
+
+    return {
+      username: typeof value.username === 'string' ? value.username : '',
+      promoCode: typeof value.promoCode === 'string' ? value.promoCode : '',
+      transactionId: typeof value.transactionId === 'string' ? value.transactionId : '',
+      paymentMethod: typeof value.paymentMethod === 'string' ? value.paymentMethod : '',
+    };
+  } catch (error) {
+    console.error('Unable to restore store checkout details:', error);
+    return null;
+  }
+};
+
 export const StoreCheckoutPage: React.FC = () => {
   const { navigate } = useRouter();
   const { userId, loading: authLoading } = useAuth();
+  const savedOrderDraft = useMemo(readSavedOrderDraft, []);
   const coinPayment = useMemo(
     () => new URLSearchParams(window.location.search).get('payment') === 'coins',
     []
@@ -102,13 +111,13 @@ export const StoreCheckoutPage: React.FC = () => {
     useState('');
 
   const [transactionId, setTransactionId] =
-    useState('');
+    useState(savedOrderDraft?.transactionId || '');
 
   const [username, setUsername] =
-    useState('');
+    useState(savedOrderDraft?.username || '');
 
   const [promoInput, setPromoInput] =
-    useState('');
+    useState(savedOrderDraft?.promoCode || '');
 
   const [promo, setPromo] =
     useState<PromoCode | null>(null);
@@ -125,14 +134,8 @@ export const StoreCheckoutPage: React.FC = () => {
   const [loading, setLoading] =
     useState(true);
 
-  const [placingOrder, setPlacingOrder] =
-    useState(false);
-
   const [error, setError] =
     useState<string | null>(null);
-
-  const [createdOrder, setCreatedOrder] =
-    useState<CreatedOrder | null>(null);
 
   useEffect(() => {
     document.title =
@@ -246,8 +249,11 @@ export const StoreCheckoutPage: React.FC = () => {
           paymentResult?.data &&
           paymentResult.data.length > 0
         ) {
+          const savedMethod = paymentResult.data.find(
+            (method) => method.name === savedOrderDraft?.paymentMethod
+          );
           setSelectedPaymentMethodId(
-            paymentResult.data[0].id
+            savedMethod?.id || paymentResult.data[0].id
           );
         }
       } catch (err) {
@@ -265,7 +271,7 @@ export const StoreCheckoutPage: React.FC = () => {
     };
 
     loadCheckout();
-  }, []);
+  }, [savedOrderDraft]);
 
   useEffect(() => {
     if (!coinPayment || authLoading) return;
@@ -567,159 +573,37 @@ export const StoreCheckoutPage: React.FC = () => {
     }
   };
 
-  const placeOrder = async () => {
-    if (
-      !product ||
-      placingOrder
-    ) {
-      return;
-    }
+  const openConfirmation = () => {
+    if (!product) return;
 
     setError(null);
 
-    const usernameError =
-      validateUsername();
-
+    const usernameError = validateUsername();
     if (usernameError) {
-      setError(
-        usernameError
-      );
-
+      setError(usernameError);
       return;
     }
 
-    const paymentError =
-      validatePayment();
-
+    const paymentError = validatePayment();
     if (paymentError) {
-      setError(
-        paymentError
-      );
-
+      setError(paymentError);
       return;
     }
 
-    setPlacingOrder(true);
+    sessionStorage.setItem('pendingStoreOrder', JSON.stringify({
+      productId: product.id,
+      username: username.trim(),
+      coinPayment,
+      promoCode: promo?.code || null,
+      paymentMethod: isFreeOrder ? null : selectedPaymentMethod?.name || null,
+      transactionId: isFreeOrder ? null : transactionId.trim(),
+      originalPrice,
+      discountAmount,
+      finalPrice,
+      currency: priceCurrency,
+    }));
 
-    try {
-      const { data, error: orderError } = coinPayment
-        ? await supabase.rpc('purchase_store_product_with_coins', {
-            p_player_username: username.trim(),
-            p_product_id: product.id,
-          })
-        : await supabase.rpc('create_store_order', {
-            p_player_username:
-              username.trim(),
-
-            p_product_id:
-              product.id,
-
-            p_promo_code:
-              promo
-                ? promo.code
-                : null,
-
-            p_payment_method:
-              isFreeOrder
-                ? null
-                : selectedPaymentMethod
-                    ?.name || null,
-
-            p_transaction_id:
-              isFreeOrder
-                ? null
-                : transactionId.trim(),
-          });
-
-      if (orderError) {
-        console.error(
-          'Create order error:',
-          orderError
-        );
-
-        setError(
-          orderError.message ||
-            'Unable to create order.'
-        );
-
-        return;
-      }
-
-      const order =
-        Array.isArray(data)
-          ? data[0]
-          : data;
-
-      if (!order) {
-        setError(
-          'Order was not created.'
-        );
-
-        return;
-      }
-
-      setCreatedOrder(
-        order as CreatedOrder
-      );
-      if (coinPayment && typeof order.new_balance === 'number') {
-        setWalletBalance(order.new_balance);
-      }
-
-      // ============================================================
-      // STORE ORDER NOTIFICATION
-      // Only adds a notification after the order is successfully created.
-      // Existing order/payment/promo logic remains unchanged.
-      // ============================================================
-      try {
-        const { data: authData } = await supabase.auth.getUser();
-        const currentUser = authData?.user;
-
-        if (currentUser?.id && order?.order_number) {
-          const finalOrderAmount = Number(order.final_amount || 0);
-          const isCreatedFreeOrder = finalOrderAmount === 0;
-
-          const notificationMessage = coinPayment
-            ? `🦋 Store Purchase Completed — ${order.product_name} for Minecraft username ${order.player_username}. ${order.order_number} was paid with Butterfly Coins and is awaiting delivery.`
-            : isCreatedFreeOrder
-            ? `🎁 Free Order Created — ${order.product_name} for Minecraft username ${order.player_username}. Order ${order.order_number} was completed with a 100% discount.`
-            : `🛒 Order Created — ${order.product_name} for Minecraft username ${order.player_username}. Order ${order.order_number} has been submitted and payment verification is pending.`;
-
-          const { error: notificationError } = await supabase
-            .from('notifications')
-            .insert({
-              recipient_id: currentUser.id,
-              actor_id: currentUser.id,
-              type: 'system',
-              post_id: null,
-              message: notificationMessage,
-            });
-
-          if (notificationError) {
-            console.error(
-              'Order notification error:',
-              notificationError
-            );
-          }
-        }
-      } catch (notificationErr) {
-        // Notification failure must never block a successfully created order.
-        console.error(
-          'Order notification exception:',
-          notificationErr
-        );
-      }
-    } catch (err) {
-      console.error(
-        'Order creation error:',
-        err
-      );
-
-      setError(
-        'Something went wrong while creating the order.'
-      );
-    } finally {
-      setPlacingOrder(false);
-    }
+    navigate('/store/order-confirmation');
   };
 
   if (loading || (coinPayment && authLoading)) {
@@ -730,169 +614,6 @@ export const StoreCheckoutPage: React.FC = () => {
             <Loader2 className="h-5 w-5 animate-spin text-purple-400" />
             Loading checkout...
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (createdOrder) {
-    return (
-      <div className="min-h-screen pt-28 pb-20">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <motion.div
-            initial={{
-              opacity: 0,
-              y: 20,
-              scale: 0.98,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              scale: 1,
-            }}
-            className="overflow-hidden rounded-3xl border border-green-500/20 bg-white/[0.03]"
-          >
-            <div className="border-b border-white/10 bg-green-500/5 p-8 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-green-400/20 bg-green-500/10">
-                <CheckCircle2 className="h-8 w-8 text-green-400" />
-              </div>
-
-              <h1 className="mt-5 text-3xl font-black text-white">
-                Order Created
-              </h1>
-
-              <p className="mt-2 text-sm text-slate-400">
-                Your order has been submitted successfully.
-              </p>
-            </div>
-
-            <div className="space-y-4 p-6 sm:p-8">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Order Number
-                </div>
-
-                <div className="mt-2 font-mono text-xl font-black text-purple-300">
-                  {createdOrder.order_number}
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
-                  <div className="text-xs text-slate-500">
-                    Minecraft Username
-                  </div>
-
-                  <div className="mt-1 font-semibold text-white">
-                    {createdOrder.player_username}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
-                  <div className="text-xs text-slate-500">
-                    Product
-                  </div>
-
-                  <div className="mt-1 font-semibold text-white">
-                    {createdOrder.product_name}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-400">
-                    Original amount
-                  </span>
-
-                  <span className="text-white">
-                    {formatPrice(Number(createdOrder.original_amount), priceCurrency)}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between text-sm">
-                  <span className="text-slate-400">
-                    Discount
-                  </span>
-
-                  <span className="text-green-400">
-                    -
-                    {formatPrice(Number(createdOrder.discount_amount), priceCurrency)}
-                  </span>
-                </div>
-
-                <div className="my-4 h-px bg-white/10" />
-
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">
-                    Final Amount
-                  </span>
-
-                  <span className="text-xl font-black text-purple-300">
-                    {formatPrice(Number(createdOrder.final_amount), priceCurrency)}
-                  </span>
-                </div>
-              </div>
-
-              {coinPayment ? (
-                <div className="rounded-2xl border border-green-500/20 bg-green-500/5 p-5">
-                  <div className="flex items-start gap-3">
-                    <Coins className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-                    <div>
-                      <div className="font-bold text-white">Paid with Butterfly Coins</div>
-                      <p className="mt-1 text-sm leading-6 text-slate-400">
-                        Coins were deducted securely. Your order is ready for automatic delivery.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : Number(createdOrder.final_amount) > 0 ? (
-                <div className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5">
-                  <div className="flex items-start gap-3">
-                    <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-yellow-400" />
-
-                    <div>
-                      <div className="font-bold text-white">
-                        Payment Verification Pending
-                      </div>
-
-                      <p className="mt-1 text-sm leading-6 text-slate-400">
-                        Your payment information has been submitted.
-                        The order will be delivered after payment
-                        verification.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-green-500/20 bg-green-500/5 p-5">
-                  <div className="flex items-start gap-3">
-                    <Package className="mt-0.5 h-5 w-5 shrink-0 text-green-400" />
-
-                    <div>
-                      <div className="font-bold text-white">
-                        Free Order
-                      </div>
-
-                      <p className="mt-1 text-sm leading-6 text-slate-400">
-                        Your 100% discount order has been created
-                        successfully.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={() =>
-                  navigate('/store')
-                }
-                className="w-full rounded-xl bg-white px-5 py-3.5 text-sm font-black text-black transition-transform hover:scale-[1.01]"
-              >
-                Back to Minecraft Store
-              </button>
-            </div>
-          </motion.div>
         </div>
       </div>
     );
@@ -1441,45 +1162,36 @@ export const StoreCheckoutPage: React.FC = () => {
                 )}
 
                 <button
-                  onClick={placeOrder}
+                  type="button"
+                  onClick={openConfirmation}
                   disabled={
-                    placingOrder ||
                     !username.trim() ||
                     (coinPayment
                       ? walletLoading || !product.coin_price || walletBalance < finalPrice
                       : (
-                      !isFreeOrder &&
-                      (
-                        !selectedPaymentMethod ||
-                        !transactionId.trim()
-                      )
-                    ))
+                        !isFreeOrder &&
+                        (
+                          !selectedPaymentMethod ||
+                          !transactionId.trim()
+                        )
+                      ))
                   }
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 px-5 py-4 text-sm font-black text-white shadow-[0_15px_40px_rgba(124,58,237,0.2)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_50px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                 >
-                  {placingOrder ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Creating Order...
-                    </>
-                  ) : isFreeOrder ? (
+                  {isFreeOrder ? (
                     <>
                       <CheckCircle2 className="h-4 w-4" />
-                      Place Free Order
+                      Continue to Confirmation
+                    </>
+                  ) : coinPayment ? (
+                    <>
+                      <Coins className="h-4 w-4" />
+                      Continue to Confirmation
                     </>
                   ) : (
                     <>
-                      {coinPayment ? (
-                        <>
-                          <Coins className="h-4 w-4" />
-                          Buy with Butterfly Coins
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingCart className="h-4 w-4" />
-                          Confirm Order
-                        </>
-                      )}
+                      <ShoppingCart className="h-4 w-4" />
+                      Confirm Order
                     </>
                   )}
                 </button>

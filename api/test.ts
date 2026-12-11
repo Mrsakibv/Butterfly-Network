@@ -1,4 +1,4 @@
-import { hasValidMinecraftApiKey } from './auth';
+import { hasValidMinecraftApiKey } from './auth.js';
 
 export default function handler(
   req: any,

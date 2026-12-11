@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { hasValidMinecraftApiKey } from '../auth';
+import { hasValidMinecraftApiKey } from '../auth.js';
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'GET') {

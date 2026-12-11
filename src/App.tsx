@@ -44,6 +44,7 @@ import { SocialPage } from './pages/SocialPage';
 import { AdminStore } from './pages/admin/AdminStore';
 import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { StoreCheckoutPage } from './pages/StoreCheckoutPage';
+import { StoreOrderConfirmationPage } from './pages/StoreOrderConfirmationPage';
 
 // Admin Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -792,6 +793,10 @@ function AppContent() {
 
     if (path === '/store/checkout') {
       return <StoreCheckoutPage />;
+    }
+
+    if (path === '/store/order-confirmation') {
+      return <StoreOrderConfirmationPage />;
     }
 
     return (
