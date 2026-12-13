@@ -12,7 +12,7 @@ import type { BadgeType } from '../../types/badges';
 
 import { useRouter } from '../../hooks/useRouter';
 
-interface Post {
+export interface Post {
   id: string;
   content: string;
   media_url?: string | null;
@@ -31,18 +31,25 @@ interface Post {
 
 interface PostCardProps {
   post: Post;
-  onComment?: () => void;
+  onOpenPost?: (post: Post) => void;
+  isDetailView?: boolean;
   onPostDeleted?: (postId: string) => void;
   onPostUpdated?: (updatedPost: Post) => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostUpdated }) => {
+export const PostCard: React.FC<PostCardProps> = ({
+  post,
+  onOpenPost,
+  isDetailView = false,
+  onPostDeleted,
+  onPostUpdated,
+}) => {
   const { user } = useAuth();
   const { navigate } = useRouter();
   const [likeCount, setLikeCount] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(isDetailView);
   const [copied, setCopied] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
 
@@ -335,17 +342,39 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
   const badge = post.profiles?.badge;
   const avatarUrl = getMinecraftHead(minecraftUsername);
   const isOwnPost = user?.id === post.profiles?.id;
+  const isOpenable = Boolean(onOpenPost && !isDetailView);
 
   return (
     <>
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#130e22] via-[#0d0a17] to-[#07050e] border border-purple-500/25 p-0 shadow-[0_12px_40px_rgba(0,0,0,0.6)] hover:border-purple-500/50 transition-all duration-300"
+        role="article"
+        tabIndex={isOpenable ? 0 : undefined}
+        aria-label={isOpenable ? `Open post by ${username}` : undefined}
+        onClick={(event) => {
+          if (!isOpenable || !(event.target instanceof Element)) return;
+          if (event.target.closest('button, a, input, textarea, select, [data-post-action]')) return;
+          onOpenPost?.(post);
+        }}
+        onKeyDown={(event) => {
+          if (
+            isOpenable &&
+            event.target === event.currentTarget &&
+            (event.key === 'Enter' || event.key === ' ')
+          ) {
+            event.preventDefault();
+            onOpenPost?.(post);
+          }
+        }}
+        className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#130e22] via-[#0d0a17] to-[#07050e] border border-purple-500/25 p-0 shadow-[0_12px_40px_rgba(0,0,0,0.6)] hover:border-purple-500/50 transition-all duration-300 ${
+          isOpenable ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70' : ''
+        }`}
       >
         {/* Card Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
           <div
+            data-post-action
             onClick={() => {
               if (user && post.profiles?.id) {
                 navigate(`/profile?id=${post.profiles.id}`);
@@ -516,6 +545,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
         {/* Image / Multi-Image Carousel Section */}
         {images.length > 0 && (
           <div
+            data-post-action
             className="relative w-full bg-black/70 overflow-hidden select-none cursor-pointer group"
             onDoubleClick={handleDoubleClickImage}
             onClick={() => openImageModal(imageIndex)}
@@ -676,6 +706,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onPostDeleted, onPostU
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
+              data-post-action
               className="overflow-hidden border-t border-white/5 bg-black/40 px-5 py-4"
             >
               <CommentSection postId={post.id} />

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "21st": {
+      "type": "http",
+      "url": "https://21st.dev/api/mcp",
+      "headers": {
+        "x-api-key": "21st_sk_8e5d17d300bf322e7c66da7b79cf95e641c9d1df7d03889b4de0bf127a4503e8"
+      }
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}

@@ -105,6 +105,50 @@ export const getPosts = async (limit = 20, offset = 0, userId?: string) => {
   }
 };
 
+export const getPostById = async (postId: string, userId?: string) => {
+  try {
+    const { data: post, error } = await supabase
+      .from('posts')
+      .select('*')
+      .eq('id', postId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('getPostById error:', error);
+      return { data: null, error };
+    }
+
+    if (!post) {
+      return { data: null, error: null };
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, username, minecraft_username, role, badge')
+      .eq('id', post.user_id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error('getPostById profile error:', profileError);
+      return { data: null, error: profileError };
+    }
+
+    const { pollsByPostId } = await getPostPolls([post.id], userId);
+
+    return {
+      data: {
+        ...post,
+        profiles: profile || null,
+        poll: pollsByPostId.get(post.id) || null,
+      },
+      error: null,
+    };
+  } catch (error) {
+    console.error('getPostById exception:', error);
+    return { data: null, error };
+  }
+};
+
 // Create a new post (supports single or multiple image URLs)
 export const createPost = async (
   userId: string,

@@ -1,20 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { getPosts } from '../../services/social';
-import { PostCard } from './PostCard';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { getPostById, getPosts } from '../../services/social';
+import { PostCard, type Post } from './PostCard';
+import { PostDetailModal } from './PostDetailModal';
 import { useAuth } from '../../hooks/useAuth';
+import { useRouter } from '../../hooks/useRouter';
 import { Loader2 } from 'lucide-react';
-
-interface Post {
-  id: string;
-  content: string;
-  created_at: string;
-  user_id: string;
-  profiles?: {
-    id: string;
-    username: string;
-    minecraft_username?: string;
-  };
-}
 
 interface SocialFeedProps {
   refresh?: number;
@@ -22,7 +12,12 @@ interface SocialFeedProps {
 
 export const SocialFeed: React.FC<SocialFeedProps> = ({ refresh = 0 }) => {
   const { user } = useAuth();
+  const { search } = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const pushedPostHistoryRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(true);
@@ -34,6 +29,79 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ refresh = 0 }) => {
   useEffect(() => {
     loadPosts(true);
   }, [user, refresh]);
+
+  useEffect(() => {
+    const postId = new URLSearchParams(search).get('post');
+
+    if (!postId) {
+      setSelectedPost(null);
+      setDetailLoading(false);
+      setDetailError('');
+      pushedPostHistoryRef.current = false;
+      return;
+    }
+
+    if (loading) return;
+
+    const listedPost = posts.find((post) => post.id === postId);
+    if (listedPost) {
+      setSelectedPost(listedPost);
+      setDetailLoading(false);
+      setDetailError('');
+      return;
+    }
+
+    let cancelled = false;
+    setSelectedPost(null);
+    setDetailLoading(true);
+    setDetailError('');
+
+    void getPostById(postId, user?.id).then(({ data, error: postError }) => {
+      if (cancelled) return;
+
+      if (postError || !data) {
+        setDetailError('This post is unavailable or may have been removed.');
+      } else {
+        setSelectedPost(data as Post);
+      }
+
+      setDetailLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, posts, search, user?.id]);
+
+  const handleOpenPost = useCallback((post: Post) => {
+    const currentPostId = new URLSearchParams(window.location.search).get('post');
+    if (currentPostId !== post.id) {
+      window.history.pushState(
+        { socialPostModal: true },
+        '',
+        `/social?post=${encodeURIComponent(post.id)}`
+      );
+      pushedPostHistoryRef.current = true;
+    }
+
+    setDetailError('');
+    setSelectedPost(post);
+  }, []);
+
+  const handleClosePost = useCallback(() => {
+    setSelectedPost(null);
+    setDetailLoading(false);
+    setDetailError('');
+
+    if (pushedPostHistoryRef.current) {
+      pushedPostHistoryRef.current = false;
+      window.history.back();
+      return;
+    }
+
+    window.history.replaceState({}, '', '/social');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, []);
 
   const loadPosts = async (reset = false) => {
     if (reset) {
@@ -124,10 +192,7 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ refresh = 0 }) => {
         <PostCard
           key={post.id}
           post={post}
-          onComment={() => {
-            // Comment functionality to be implemented
-            console.log('Comment on post:', post.id);
-          }}
+          onOpenPost={handleOpenPost}
         />
       ))}
 
@@ -160,6 +225,13 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ refresh = 0 }) => {
           </p>
         </div>
       )}
+
+      <PostDetailModal
+        post={selectedPost}
+        loading={detailLoading}
+        error={detailError}
+        onClose={handleClosePost}
+      />
     </div>
   );
 };

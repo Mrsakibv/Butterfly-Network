@@ -8,9 +8,10 @@ import {
   Loader2,
   Lock,
   Package,
+  Sparkles,
   ShoppingCart,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { supabase } from '../lib/supabase';
 import { useRouter } from '../hooks/useRouter';
@@ -98,6 +99,7 @@ const readPendingOrder = (): PendingStoreOrder | null => {
 
 export const StoreOrderConfirmationPage: React.FC = () => {
   const { navigate } = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [pendingOrder] = useState(readPendingOrder);
   const [product, setProduct] = useState<StoreProduct | null>(null);
   const [loading, setLoading] = useState(true);
@@ -476,8 +478,38 @@ export const StoreOrderConfirmationPage: React.FC = () => {
               )}
             </div>
 
-            <div className="rounded-xl border border-purple-500/15 bg-purple-500/[0.04] p-4 text-sm leading-6 text-slate-400">
-              Hold the button below for 3 seconds. Let go early to cancel. Your order will only be submitted after the hold completes.
+            <div className="rounded-2xl border border-purple-400/15 bg-gradient-to-br from-purple-500/[0.09] via-white/[0.025] to-cyan-400/[0.04] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-purple-200">
+                  <Sparkles className="h-4 w-4 text-fuchsia-300" />
+                  Secure order lock
+                </span>
+                <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  3-second hold
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2" aria-hidden="true">
+                {['Press', 'Charge', 'Confirm'].map((step, index) => {
+                  const stepComplete = holdProgress >= (index + 1) * (100 / 3);
+
+                  return (
+                    <div
+                      key={step}
+                      className={`rounded-lg border px-2 py-2 text-center text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                        stepComplete
+                          ? 'border-fuchsia-300/30 bg-fuchsia-400/10 text-fuchsia-100'
+                          : 'border-white/[0.07] bg-black/15 text-slate-500'
+                      }`}
+                    >
+                      <span className="mr-1 text-slate-600">0{index + 1}</span>
+                      {step}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-400">
+                Keep holding to charge your order. Release before it completes to cancel.
+              </p>
             </div>
 
             {error && (
@@ -508,31 +540,89 @@ export const StoreOrderConfirmationPage: React.FC = () => {
               }}
               disabled={placingOrder}
               aria-label={holding ? `Confirming order, ${Math.round(holdProgress)} percent` : 'Press and hold for 3 seconds to place order'}
-              className="relative flex min-h-14 w-full touch-none items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 px-5 py-4 text-sm font-black text-white shadow-[0_15px_40px_rgba(124,58,237,0.2)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_50px_rgba(124,58,237,0.35)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="group relative isolate flex min-h-[76px] w-full touch-none items-center justify-between gap-3 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-r from-[#1b1230] via-[#17142b] to-[#101d32] px-4 py-3 text-left text-sm font-black text-white shadow-[0_16px_45px_rgba(124,58,237,0.18),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all hover:-translate-y-0.5 hover:border-purple-200/30 hover:shadow-[0_20px_55px_rgba(124,58,237,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              <span className="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-75" style={{ width: `${holdProgress}%` }} />
-              <span className="relative z-10 flex items-center gap-2">
-                {placingOrder ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Placing Order...
-                  </>
-                ) : holding ? (
-                  <>
-                    <Lock className="h-4 w-4" />
-                    Keep Holding · {Math.max(1, Math.ceil((100 - holdProgress) * HOLD_DURATION_MS / 100 / 1000))}s
-                  </>
-                ) : pendingOrder.coinPayment ? (
-                  <>
-                    <Coins className="h-4 w-4" />
-                    Hold 3s to Pay & Confirm
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart className="h-4 w-4" />
-                    Hold 3s to Place Order
-                  </>
-                )}
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 origin-left bg-gradient-to-r from-violet-600 via-fuchsia-500 to-cyan-400"
+                animate={{ scaleX: holdProgress / 100 }}
+                transition={{ duration: holding ? 0.04 : 0.2, ease: 'linear' }}
+              />
+              <motion.span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 -left-1/3 z-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent blur-sm"
+                animate={
+                  holding && !prefersReducedMotion
+                    ? { x: ['-20%', '420%'], opacity: [0, 0.8, 0] }
+                    : { x: '-20%', opacity: 0 }
+                }
+                transition={
+                  holding && !prefersReducedMotion
+                    ? { duration: 0.85, repeat: Infinity, ease: 'linear' }
+                    : { duration: 0.2 }
+                }
+              />
+              <span className="relative z-10 flex min-w-0 items-center gap-3">
+                <motion.span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] shadow-inner"
+                  animate={
+                    holding && !prefersReducedMotion
+                      ? { rotate: [0, -7, 7, 0], scale: [1, 1.08, 1] }
+                      : { rotate: 0, scale: 1 }
+                  }
+                  transition={
+                    holding && !prefersReducedMotion
+                      ? { duration: 0.7, repeat: Infinity, ease: 'easeInOut' }
+                      : { duration: 0.2 }
+                  }
+                >
+                  {placingOrder ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : holding ? (
+                    <Sparkles className="h-5 w-5 text-cyan-100" />
+                  ) : pendingOrder.coinPayment ? (
+                    <Coins className="h-5 w-5" />
+                  ) : (
+                    <ShoppingCart className="h-5 w-5" />
+                  )}
+                </motion.span>
+                <span className="min-w-0">
+                  <span className="block truncate">
+                    {placingOrder
+                      ? 'Placing order...'
+                      : holding
+                        ? 'Keep holding to charge'
+                        : pendingOrder.coinPayment
+                          ? 'Hold to pay & confirm'
+                          : 'Hold to place your order'}
+                  </span>
+                  <span className="mt-1 block text-[11px] font-medium text-white/65">
+                    {placingOrder
+                      ? 'Securely processing your purchase'
+                      : holding
+                        ? `${Math.max(1, Math.ceil((100 - holdProgress) * HOLD_DURATION_MS / 100 / 1000))}s left · release to cancel`
+                        : 'Your order submits when the charge completes'}
+                  </span>
+                </span>
+              </span>
+              <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/20">
+                <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="18"
+                    fill="none"
+                    stroke="white"
+                    strokeLinecap="round"
+                    strokeWidth="2"
+                    strokeDasharray={2 * Math.PI * 18}
+                    strokeDashoffset={2 * Math.PI * 18 * (1 - holdProgress / 100)}
+                  />
+                </svg>
+                <span className="text-[10px] font-black tabular-nums">
+                  {holding ? `${Math.max(1, Math.ceil((100 - holdProgress) * HOLD_DURATION_MS / 100 / 1000))}s` : '3s'}
+                </span>
               </span>
             </button>
           </div>
