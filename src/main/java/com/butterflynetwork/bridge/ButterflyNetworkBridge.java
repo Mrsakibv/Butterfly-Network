@@ -461,7 +461,7 @@ public final class ButterflyNetworkBridge
                     "No online players; periodic player sync skipped. Season maintenance heartbeat will be sent."
             );
 
-            sendHeartbeat();
+            sendHeartbeat(true);
             return true;
         }
 
@@ -518,7 +518,7 @@ public final class ButterflyNetworkBridge
                                     periodicSyncInProgress.set(false);
 
                                     if (snapshots.isEmpty()) {
-                                        sendHeartbeat();
+                                        sendHeartbeat(true);
                                         return;
                                     }
 
@@ -575,13 +575,19 @@ public final class ButterflyNetworkBridge
         return payload;
     }
 
-    private void sendHeartbeat() {
+    private void sendHeartbeat(boolean presenceComplete) {
 
-        sendSnapshot(
+        Map<String, Object> payload =
                 createPayload(
                         List.of(),
                         "heartbeat"
-                ),
+                );
+        payload.put(
+                "presenceComplete",
+                presenceComplete
+        );
+        sendSnapshot(
+                payload,
                 0
         );
     }
@@ -701,7 +707,7 @@ public final class ButterflyNetworkBridge
                     return;
                 }
 
-                sendHeartbeat();
+                sendHeartbeat(false);
                 player.sendMessage(Component.text(
                         "Connection test sent. Refresh the menu to see the website response."
                 ));
@@ -750,7 +756,7 @@ public final class ButterflyNetworkBridge
                         "Set api.api-key in the plugin config before testing the connection."
                 ));
             } else {
-                sendHeartbeat();
+                sendHeartbeat(false);
                 sender.sendMessage(Component.text(
                         "Connection test sent. Check the bridge status for the website response."
                 ));

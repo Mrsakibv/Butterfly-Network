@@ -13,6 +13,7 @@ interface MinecraftAdvancementPayload {
 interface MinecraftPlayerPayload {
   uuid: string;
   username: string;
+  online?: boolean;
 
   rankName?: string;
   teamName?: string;
@@ -50,6 +51,7 @@ interface MinecraftSyncPayload {
   bridgeVersion?: string;
   sentAt?: string;
   syncType?: 'periodic' | 'join' | 'leave' | 'heartbeat' | 'manual';
+  presenceComplete?: boolean;
   players: MinecraftPlayerPayload[];
 }
 
@@ -272,6 +274,10 @@ export default async function handler(
     .map((player) => ({
       uuid: cleanText(player.uuid, 64),
       username: cleanText(player.username, 32),
+      online:
+        typeof player.online === 'boolean'
+          ? player.online
+          : syncType !== 'leave',
       rankName: cleanText(player.rankName, 120),
       teamName: cleanText(player.teamName, 120),
       hearts: safeNumber(player.hearts),
@@ -356,6 +362,68 @@ export default async function handler(
   );
 
   const now = new Date().toISOString();
+
+  if (players.length > 0) {
+    const presenceRows = players.map((player) => ({
+      server_id: serverId,
+      minecraft_uuid: player.uuid,
+      minecraft_username: player.username,
+      is_online: player.online,
+      last_seen_at: now,
+      updated_at: now,
+    }));
+
+    const { error: presenceError } = await supabase
+      .from('minecraft_server_players')
+      .upsert(presenceRows, {
+        onConflict: 'server_id,minecraft_uuid',
+      });
+
+    if (presenceError) {
+      console.error(
+        '[Minecraft Sync] Player presence error:',
+        presenceError
+      );
+
+      return sendJson(res, 500, {
+        success: false,
+        message: 'Failed to update player presence.',
+      });
+    }
+  }
+
+  if (
+    syncType === 'heartbeat' &&
+    body.presenceComplete === true &&
+    players.length === 0
+  ) {
+    const sentAt =
+      typeof body.sentAt === 'string' &&
+      Number.isFinite(Date.parse(body.sentAt))
+        ? new Date(body.sentAt).toISOString()
+        : now;
+    const { error: clearPresenceError } = await supabase
+      .from('minecraft_server_players')
+      .update({
+        is_online: false,
+        updated_at: now,
+      })
+      .eq('server_id', serverId)
+      .eq('is_online', true)
+      .lte('updated_at', sentAt);
+
+    if (clearPresenceError) {
+      console.error(
+        '[Minecraft Sync] Empty roster update error:',
+        clearPresenceError
+      );
+
+      return sendJson(res, 500, {
+        success: false,
+        message: 'Failed to clear online player presence.',
+      });
+    }
+  }
 
   /* =========================================================
    * ACTIVE SEASON BEFORE CURRENT-DATA SYNC

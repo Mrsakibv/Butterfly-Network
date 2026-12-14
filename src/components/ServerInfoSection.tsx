@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const ServerInfoSection: React.FC = () => {
-  const { online, playersOnline, playersMax, ping, version, isDemo } = useServerStatus();
+  const { online, playersOnline, playersMax, ping, version, error, isDemo } = useServerStatus();
 
   return (
     <section id="server-info" className="py-20 relative bg-black/30 border-y border-white/[0.04]">
@@ -101,7 +101,7 @@ export const ServerInfoSection: React.FC = () => {
               <div>
                 <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">Live Health & Node</span>
                 <h3 className="text-xl font-bold text-emerald-400 font-heading flex items-center gap-2">
-                  <span>{online ? '100% Operational' : 'Maintenance'}</span>
+                  <span>{online ? '100% Operational' : error ? 'Status Unavailable' : 'Maintenance'}</span>
                   {isDemo && <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-1 rounded">Demo</span>}
                 </h3>
               </div>
@@ -109,11 +109,11 @@ export const ServerInfoSection: React.FC = () => {
             <div className="pt-3 border-t border-white/[0.06] space-y-3 text-sm text-slate-300">
               <div className="flex justify-between">
                 <span className="text-slate-400">Current Load:</span>
-                <span className="font-mono text-white">{playersOnline.toLocaleString()} / {playersMax.toLocaleString()} Active</span>
+                <span className="font-mono text-white">{error ? '—' : `${playersOnline.toLocaleString()} / ${playersMax.toLocaleString()} Active`}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Avg Roundtrip Ping:</span>
-                <span className="font-mono text-emerald-400">{ping > 0 ? `${ping} ms` : '24 ms'}</span>
+                <span className="font-mono text-emerald-400">{ping > 0 ? `${ping} ms` : '—'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Uptime SLA:</span>

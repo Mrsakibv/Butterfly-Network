@@ -14,7 +14,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({
   compact = false, 
   className = '' 
 }) => {
-  const { loading, online, playersOnline, playersMax, version, ping, isDemo, refetch } = useServerStatus();
+  const { loading, online, playersOnline, playersMax, version, ping, error, isDemo, refetch } = useServerStatus();
 
   const percentage = Math.min(100, Math.max(0, Math.round((playersOnline / (playersMax || 1000)) * 100)));
 
@@ -44,7 +44,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({
 
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-heading font-bold text-xs sm:text-sm tracking-wide uppercase text-white truncate">
-                {online ? 'Server Online' : 'Maintenance'}
+                {online ? 'Server Online' : error ? 'Status Unavailable' : 'Maintenance'}
               </span>
 
               {isDemo && (
@@ -60,7 +60,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({
           <div className="flex items-center gap-2 sm:gap-3 text-xs text-slate-300">
             <div className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/5 font-mono text-[10px] sm:text-xs">
               <Wifi className={`w-3 h-3 flex-shrink-0 ${ping < 60 ? 'text-emerald-400' : 'text-amber-400'}`} />
-              <span className="whitespace-nowrap">{ping > 0 ? `${ping}ms` : '24ms'}</span>
+              <span className="whitespace-nowrap">{ping > 0 ? `${ping}ms` : '—'}</span>
             </div>
 
             <button
@@ -83,8 +83,8 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({
               <span>Players Online</span>
             </div>
             <div className="font-mono text-sm font-bold text-white">
-              <span className="text-purple-300">{playersOnline.toLocaleString()}</span>
-              <span className="text-slate-500 font-normal"> / {playersMax.toLocaleString()}</span>
+              <span className="text-purple-300">{error ? '—' : playersOnline.toLocaleString()}</span>
+              <span className="text-slate-500 font-normal"> / {error ? '—' : playersMax.toLocaleString()}</span>
             </div>
           </div>
 

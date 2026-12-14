@@ -34,9 +34,9 @@ This project uses:
 
 ## Minecraft server stats bridge
 
-The Paper plugin sends live player statistics to `/api/minecraft-sync` on join and leave, and performs a full online-player sync every 40 minutes by default. It also exposes an in-game status menu that reports the website's HTTP response and accepted player count.
+The Paper plugin sends live player statistics and player presence to `/api/minecraft-sync` on join and leave, and performs a full online-player sync every 40 minutes by default. The website reads the current roster from `/api/minecraft-status` and falls back to the public Minecraft status provider when the bridge has not recently checked in.
 
-Build the plugin with `.\gradlew.bat build`, then copy `build\libs\ButterflyNetworkBridge-1.3.0.jar` to the server's `plugins` folder and restart the server. In `plugins\ButterflyNetworkBridge\config.yml`, set `api.api-key` to the same secret as the website's `MINECRAFT_API_KEY`, and make sure `server-id` matches `MINECRAFT_SERVER_ID`.
+Before deploying, run `supabase-minecraft-server-players.sql` in the Supabase SQL editor. Build the plugin with `.\gradlew.bat build`, then copy `build\libs\ButterflyNetworkBridge-1.3.1.jar` to the server's `plugins` folder and restart the server. In `plugins\ButterflyNetworkBridge\config.yml`, set `api.api-key` to the same secret as the website's `MINECRAFT_API_KEY`, and make sure `server-id` matches `MINECRAFT_SERVER_ID` (defaults to `main`). Run `/butterflybridge sync` once after upgrading to immediately populate the website roster for players already online.
 
 `api.interval-seconds` controls the periodic sync interval (`2400` means 40 minutes). Existing config files are preserved on upgrade, so change that setting in the server's config if it still has an older value. Join and leave syncs can be toggled with `bridge.sync-on-join` and `bridge.sync-on-leave`.
 
