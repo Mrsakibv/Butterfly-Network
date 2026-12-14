@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminLayout } from './AdminLayout';
+import { LeaderboardPluginReports } from './LeaderboardPluginReports';
 import { supabase } from '../../lib/supabase';
 import {
   AlertCircle,
@@ -1612,6 +1613,8 @@ export const AdminLeaderboard: React.FC = () => {
             </div>
           </section>
         </div>
+
+        <LeaderboardPluginReports />
 
         {editorOpen && (
           <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">

@@ -153,29 +153,7 @@ public final class ButterflyNetworkBridge
                         )
                         .build();
 
-        getLogger().info(
-                "=============================================="
-        );
-
-        getLogger().info(
-                " Butterfly Network Bridge"
-        );
-
-        getLogger().info(
-                " Version: " + bridgeVersion
-        );
-
-        getLogger().info(
-                " Server ID: " + serverId
-        );
-
-        getLogger().info(
-                " Paper: " + Bukkit.getMinecraftVersion()
-        );
-
-        getLogger().info(
-                " Java: " + System.getProperty("java.version")
-        );
+        logStartupBanner();
 
         getLogger().info(
                 " Sync interval: "
@@ -195,10 +173,6 @@ public final class ButterflyNetworkBridge
         getLogger().info(
                 " Cached advancements: "
                         + cachedAdvancements.size()
-        );
-
-        getLogger().info(
-                "=============================================="
         );
 
         if (
@@ -400,6 +374,31 @@ public final class ButterflyNetworkBridge
 
     }
 
+    private void logStartupBanner() {
+        String border =
+                "============================================================";
+
+        getLogger().info(border);
+        getLogger().info("          BUTTERFLY NETWORK - SERVER BRIDGE");
+        getLogger().info(border);
+        getLogger().info("Created by : Sakib");
+        getLogger().info("Version    : " + bridgeVersion);
+        getLogger().info(
+                "Platform   : "
+                        + Bukkit.getName()
+                        + " "
+                        + Bukkit.getMinecraftVersion()
+        );
+        getLogger().info("Java       : " + System.getProperty("java.version"));
+        getLogger().info("Website    : https://butterfly-network.vercel.app");
+        getLogger().info("Server ID  : " + serverId);
+        getLogger().info(
+                "API key    : "
+                        + (hasApiKey() ? "configured" : "missing")
+        );
+        getLogger().info(border);
+    }
+
     private void startSyncTask() {
 
         long intervalTicks =
@@ -592,6 +591,23 @@ public final class ButterflyNetworkBridge
         );
     }
 
+    private void sendStatusReport(Player sender) {
+        SyncStatus status = lastSyncStatus;
+        Map<String, Object> report =
+                new LinkedHashMap<>();
+        report.put("submittedBy", sender.getName());
+        report.put("onlinePlayers", Bukkit.getOnlinePlayers().size());
+        report.put("lastSyncState", status.state());
+        report.put("lastSyncType", status.syncType());
+        report.put("lastHttpStatus", status.httpStatus());
+        report.put("lastResponse", status.detail());
+
+        Map<String, Object> payload =
+                createPayload(List.of(), "report");
+        payload.put("report", report);
+        sendSnapshot(payload, 0);
+    }
+
     @EventHandler
     public void onPlayerJoin(
             PlayerJoinEvent event
@@ -714,6 +730,20 @@ public final class ButterflyNetworkBridge
                 renderStatusMenu(event.getView().getTopInventory());
             }
             case 15 -> renderStatusMenu(event.getView().getTopInventory());
+            case 17 -> {
+                if (!hasApiKey()) {
+                    player.sendMessage(Component.text(
+                            "Set api.api-key in the plugin config before sending a report."
+                    ));
+                    return;
+                }
+
+                sendStatusReport(player);
+                player.sendMessage(Component.text(
+                        "Sending the plugin status response to the website."
+                ));
+                renderStatusMenu(event.getView().getTopInventory());
+            }
             default -> {
             }
         }
@@ -885,6 +915,18 @@ public final class ButterflyNetworkBridge
                         Material.CLOCK,
                         "Refresh Status",
                         List.of("Update this menu with the latest response.")
+                )
+        );
+        inventory.setItem(
+                17,
+                createMenuItem(
+                        Material.PAPER,
+                        "Send Response",
+                        List.of(
+                                "Send plugin version, connection status,",
+                                "online player count and latest API response",
+                                "to the website leaderboard admin panel."
+                        )
                 )
         );
     }
@@ -2079,11 +2121,13 @@ public final class ButterflyNetworkBridge
 
                                 lastSuccessfulSyncAt = Instant.now();
                                 detail =
-                                        "Website accepted "
-                                                + (acceptedPlayers >= 0
-                                                        ? acceptedPlayers
-                                                        : playerCount)
-                                                + " player(s).";
+                                        syncType.equals("report")
+                                                ? "Website received the plugin status report."
+                                                : "Website accepted "
+                                                        + (acceptedPlayers >= 0
+                                                                ? acceptedPlayers
+                                                                : playerCount)
+                                                        + " player(s).";
 
                                 if (!warnings.isBlank()) {
                                     detail += " Website warnings: " + warnings;

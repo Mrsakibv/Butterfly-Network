@@ -50,8 +50,16 @@ interface MinecraftSyncPayload {
   serverId: string;
   bridgeVersion?: string;
   sentAt?: string;
-  syncType?: 'periodic' | 'join' | 'leave' | 'heartbeat' | 'manual';
+  syncType?: 'periodic' | 'join' | 'leave' | 'heartbeat' | 'manual' | 'report';
   presenceComplete?: boolean;
+  report?: {
+    submittedBy?: string;
+    onlinePlayers?: number;
+    lastSyncState?: string;
+    lastSyncType?: string;
+    lastHttpStatus?: number;
+    lastResponse?: string;
+  };
   players: MinecraftPlayerPayload[];
 }
 
@@ -233,7 +241,8 @@ export default async function handler(
     body.syncType === 'join' ||
     body.syncType === 'leave' ||
     body.syncType === 'heartbeat' ||
-    body.syncType === 'manual'
+    body.syncType === 'manual' ||
+    body.syncType === 'report'
       ? body.syncType
       : 'periodic';
 
@@ -363,6 +372,60 @@ export default async function handler(
 
   const now = new Date().toISOString();
 
+  if (syncType === 'report') {
+    const report = body.report;
+    const submittedBy = cleanText(report?.submittedBy, 32);
+
+    if (!submittedBy) {
+      return sendJson(res, 400, {
+        success: false,
+        message: 'report.submittedBy is required.',
+      });
+    }
+
+    const { error: reportError } = await supabase
+      .from('minecraft_plugin_reports')
+      .insert({
+        server_id: serverId,
+        submitted_by: submittedBy,
+        plugin_version:
+          cleanText(body.bridgeVersion, 32) || 'unknown',
+        online_players: Math.floor(
+          safeNumber(report?.onlinePlayers)
+        ),
+        last_sync_state:
+          cleanText(report?.lastSyncState, 24) || 'NEVER',
+        last_sync_type:
+          cleanText(report?.lastSyncType, 24),
+        last_http_status:
+          Number.isFinite(report?.lastHttpStatus)
+            ? Math.floor(safeNumber(report?.lastHttpStatus))
+            : null,
+        last_response: cleanText(report?.lastResponse, 500),
+        created_at: now,
+      });
+
+    if (reportError) {
+      console.error(
+        '[Minecraft Sync] Plugin report error:',
+        reportError
+      );
+
+      return sendJson(res, 500, {
+        success: false,
+        message: 'Failed to save the plugin status report.',
+        detail: reportError.message,
+      });
+    }
+
+    return sendJson(res, 200, {
+      success: true,
+      syncType: 'report',
+      submittedAt: now,
+      message: 'Plugin status report received.',
+    });
+  }
+
   if (players.length > 0) {
     const presenceRows = players.map((player) => ({
       server_id: serverId,
@@ -421,6 +484,7 @@ export default async function handler(
       return sendJson(res, 500, {
         success: false,
         message: 'Failed to clear online player presence.',
+        detail: clearPresenceError.message,
       });
     }
   }
