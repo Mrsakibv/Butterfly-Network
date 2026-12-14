@@ -22,6 +22,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
@@ -87,6 +88,9 @@ public final class ButterflyNetworkBridge
             PlainTextComponentSerializer.plainText();
 
     private final Map<UUID, Long> sessionStartMillis =
+            new HashMap<>();
+
+    private final Map<UUID, BukkitTask> advancementSyncTasks =
             new HashMap<>();
 
     private final List<CachedAdvancement> cachedAdvancements =
@@ -224,6 +228,11 @@ public final class ButterflyNetworkBridge
 
             activePeriodicSnapshotTask = null;
         }
+
+        for (BukkitTask task : advancementSyncTasks.values()) {
+            task.cancel();
+        }
+        advancementSyncTasks.clear();
 
         periodicSyncInProgress.set(false);
 
@@ -381,6 +390,58 @@ public final class ButterflyNetworkBridge
         String gold = "\u001B[93m";
         String white = "\u001B[97m";
 
+        getLogger().info(cyan + "██████╗ ██╗   ██╗████████╗████████╗███████╗██████╗" + reset);
+        getLogger().info(cyan + "██╔══██╗██║   ██║╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗" + reset);
+        getLogger().info(cyan + "██████╔╝██║   ██║   ██║      ██║   █████╗  ██████╔╝" + reset);
+        getLogger().info(cyan + "██╔══██╗██║   ██║   ██║      ██║   ██╔══╝  ██╔══██╗" + reset);
+        getLogger().info(cyan + "██████╔╝╚██████╔╝   ██║      ██║   ███████╗██║  ██║" + reset);
+        getLogger().info(cyan + "╚═════╝  ╚═════╝    ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝" + reset);
+        getLogger().info(cyan + "███████╗██╗     ██╗   ██╗" + reset);
+        getLogger().info(cyan + "██╔════╝██║     ╚██╗ ██╔╝" + reset);
+        getLogger().info(cyan + "█████╗  ██║      ╚████╔╝" + reset);
+        getLogger().info(cyan + "██╔══╝  ██║       ╚██╔╝" + reset);
+        getLogger().info(cyan + "██║     ███████╗   ██║" + reset);
+        getLogger().info(cyan + "╚═╝     ╚══════╝   ╚═╝" + reset);
+
+        getLogger().info(
+                magenta
+                        + "██╗   ██╗███████╗████████╗██╗    ██╗ ██████╗ ██████╗ ██╗  ██╗"
+                        + reset
+        );
+        getLogger().info(
+                magenta
+                        + "███╗  ██║██╔════╝╚══██╔══╝██║    ██║██╔═══██╗██╔══██╗██║ ██╔╝"
+                        + reset
+        );
+        getLogger().info(
+                magenta
+                        + "████╗ ██║█████╗     ██║   ██║ █╗ ██║██║   ██║██████╔╝█████╔╝"
+                        + reset
+        );
+        getLogger().info(
+                magenta
+                        + "██╔██╗██║██╔══╝     ██║   ██║███╗██║██║   ██║██╔══██╗██╔═██╗"
+                        + reset
+        );
+        getLogger().info(
+                magenta
+                        + "██║╚████║███████╗   ██║   ╚███╔███╔╝╚██████╔╝██║  ██║██║  ██╗"
+                        + reset
+        );
+        getLogger().info(
+                magenta
+                        + "╚═╝ ╚═══╝╚══════╝   ╚═╝    ╚══╝╚══╝  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝"
+                        + reset
+        );
+
+        getLogger().info(gold + "██████╗ ██████╗ ██╗██████╗  ██████╗ ███████╗" + reset);
+        getLogger().info(gold + "██╔══██╗██╔══██╗██║██╔══██╗██╔════╝ ██╔════╝" + reset);
+        getLogger().info(gold + "██████╔╝██████╔╝██║██║  ██║██║  ███╗█████╗" + reset);
+        getLogger().info(gold + "██╔══██╗██╔══██╗██║██║  ██║██║   ██║██╔══╝" + reset);
+        getLogger().info(gold + "██████╔╝██║  ██║██║██████╔╝╚██████╔╝███████╗" + reset);
+        getLogger().info(gold + "╚═════╝ ╚═╝  ╚═╝╚═╝╚═════╝  ╚═════╝ ╚══════╝" + reset);
+        getLogger().info(white + "              B Y   S A K I B" + reset);
+
         String[] details = {
                 "Plugin     : ButterflyNetworkBridge",
                 "Version    : " + bridgeVersion,
@@ -398,10 +459,17 @@ public final class ButterflyNetworkBridge
         int boxWidth = detailWidth + 4;
         String border = "═".repeat(boxWidth);
         getLogger().info(cyan + "╔" + border + "╗" + reset);
-        logCenteredBannerText("Butterfly", boxWidth, cyan, reset);
-        logCenteredBannerText("Network", boxWidth, magenta, reset);
-        logCenteredBannerText("Bridge", boxWidth, gold, reset);
-        logCenteredBannerText("by SAKIB", boxWidth, white, reset);
+        String detailsTitle = "PLUGIN DETAILS";
+        int titleLeftPadding = (boxWidth - detailsTitle.length()) / 2;
+        int titleRightPadding = boxWidth - detailsTitle.length() - titleLeftPadding;
+        getLogger().info(
+                cyan + "║"
+                        + " ".repeat(titleLeftPadding)
+                        + white + detailsTitle
+                        + cyan + " ".repeat(titleRightPadding)
+                        + "║"
+                        + reset
+        );
         getLogger().info(cyan + "╠" + border + "╣" + reset);
 
         for (String detail : details) {
@@ -412,24 +480,6 @@ public final class ButterflyNetworkBridge
         }
 
         getLogger().info(cyan + "╚" + border + "╝" + reset);
-    }
-
-    private void logCenteredBannerText(
-            String text,
-            int width,
-            String color,
-            String reset
-    ) {
-        int leftPadding = (width - text.length()) / 2;
-        int rightPadding = width - text.length() - leftPadding;
-        getLogger().info(
-                color + "║"
-                        + " ".repeat(leftPadding)
-                        + text
-                        + " ".repeat(rightPadding)
-                        + "║"
-                        + reset
-        );
     }
 
     private void startSyncTask() {
@@ -664,7 +714,8 @@ public final class ButterflyNetworkBridge
                         if (player.isOnline()) {
                             collectAndSendSnapshotForPlayer(
                                     player,
-                                    true
+                                    true,
+                                    "join"
                             );
                         }
                     },
@@ -680,6 +731,12 @@ public final class ButterflyNetworkBridge
 
         Player player =
                 event.getPlayer();
+        BukkitTask advancementSyncTask =
+                advancementSyncTasks.remove(player.getUniqueId());
+
+        if (advancementSyncTask != null) {
+            advancementSyncTask.cancel();
+        }
 
         flushPlaytime(
                 player
@@ -694,7 +751,7 @@ public final class ButterflyNetworkBridge
                     createPlayerSnapshot(
                             player,
                             false,
-                            false
+                            true
                     );
 
             if (snapshot != null) {
@@ -711,6 +768,44 @@ public final class ButterflyNetworkBridge
         sessionStartMillis.remove(
                 player.getUniqueId()
         );
+    }
+
+    @EventHandler
+    public void onPlayerAdvancementDone(
+            PlayerAdvancementDoneEvent event
+    ) {
+        Player player = event.getPlayer();
+
+        if (!hasApiKey()) {
+            return;
+        }
+
+        UUID playerId = player.getUniqueId();
+        BukkitTask pendingTask = advancementSyncTasks.remove(playerId);
+
+        if (pendingTask != null) {
+            pendingTask.cancel();
+        }
+
+        BukkitTask scheduledSync = Bukkit.getScheduler().runTaskLater(
+                this,
+                () -> {
+                    advancementSyncTasks.remove(playerId);
+
+                    if (!player.isOnline() || !hasApiKey()) {
+                        return;
+                    }
+
+                    refreshAdvancementCache();
+                    collectAndSendSnapshotForPlayer(
+                            player,
+                            true,
+                            "manual"
+                    );
+                },
+                20L
+        );
+        advancementSyncTasks.put(playerId, scheduledSync);
     }
 
     @EventHandler
@@ -1253,7 +1348,8 @@ public final class ButterflyNetworkBridge
 
     private void collectAndSendSnapshotForPlayer(
             Player player,
-            boolean includeAdvancements
+            boolean includeAdvancements,
+            String syncType
     ) {
 
         if (player == null || !player.isOnline()) {
@@ -1274,7 +1370,7 @@ public final class ButterflyNetworkBridge
         sendSnapshot(
                 createPayload(
                         List.of(snapshot),
-                        "join"
+                        syncType
                 ),
                 1
         );
