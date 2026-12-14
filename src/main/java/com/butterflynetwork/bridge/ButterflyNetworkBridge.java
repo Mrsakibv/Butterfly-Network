@@ -375,28 +375,61 @@ public final class ButterflyNetworkBridge
     }
 
     private void logStartupBanner() {
-        String border =
-                "============================================================";
+        String reset = "\u001B[0m";
+        String cyan = "\u001B[96m";
+        String magenta = "\u001B[95m";
+        String gold = "\u001B[93m";
+        String white = "\u001B[97m";
 
-        getLogger().info(border);
-        getLogger().info("          BUTTERFLY NETWORK - SERVER BRIDGE");
-        getLogger().info(border);
-        getLogger().info("Created by : Sakib");
-        getLogger().info("Version    : " + bridgeVersion);
+        String[] details = {
+                "Plugin     : ButterflyNetworkBridge",
+                "Version    : " + bridgeVersion,
+                "Platform   : " + Bukkit.getName() + " " + Bukkit.getMinecraftVersion(),
+                "Java       : " + System.getProperty("java.version"),
+                "Website    : https://butterfly-network.vercel.app",
+                "Server ID  : " + serverId,
+                "API key    : " + (hasApiKey() ? "configured" : "missing")
+        };
+        int detailWidth = 0;
+        for (String detail : details) {
+            detailWidth = Math.max(detailWidth, detail.length());
+        }
+
+        int boxWidth = detailWidth + 4;
+        String border = "═".repeat(boxWidth);
+        getLogger().info(cyan + "╔" + border + "╗" + reset);
+        logCenteredBannerText("Butterfly", boxWidth, cyan, reset);
+        logCenteredBannerText("Network", boxWidth, magenta, reset);
+        logCenteredBannerText("Bridge", boxWidth, gold, reset);
+        logCenteredBannerText("by SAKIB", boxWidth, white, reset);
+        getLogger().info(cyan + "╠" + border + "╣" + reset);
+
+        for (String detail : details) {
+            String padding = " ".repeat(detailWidth - detail.length());
+            getLogger().info(
+                    cyan + "║  " + white + detail + padding + cyan + "  ║" + reset
+            );
+        }
+
+        getLogger().info(cyan + "╚" + border + "╝" + reset);
+    }
+
+    private void logCenteredBannerText(
+            String text,
+            int width,
+            String color,
+            String reset
+    ) {
+        int leftPadding = (width - text.length()) / 2;
+        int rightPadding = width - text.length() - leftPadding;
         getLogger().info(
-                "Platform   : "
-                        + Bukkit.getName()
-                        + " "
-                        + Bukkit.getMinecraftVersion()
+                color + "║"
+                        + " ".repeat(leftPadding)
+                        + text
+                        + " ".repeat(rightPadding)
+                        + "║"
+                        + reset
         );
-        getLogger().info("Java       : " + System.getProperty("java.version"));
-        getLogger().info("Website    : https://butterfly-network.vercel.app");
-        getLogger().info("Server ID  : " + serverId);
-        getLogger().info(
-                "API key    : "
-                        + (hasApiKey() ? "configured" : "missing")
-        );
-        getLogger().info(border);
     }
 
     private void startSyncTask() {
