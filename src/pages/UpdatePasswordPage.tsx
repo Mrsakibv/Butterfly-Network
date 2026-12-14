@@ -134,7 +134,7 @@ export const UpdatePasswordPage: React.FC = () => {
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="relative mx-auto mb-6 flex h-28 w-48 items-center justify-center"
         >
-          <img src="/logo.png" alt="Butterfly Network" className="relative z-10 h-24 w-24 object-contain" />
+          <img src="/logo.png" alt="Butterfly Network" className="relative z-10 h-70 w-70 object-contain" />
           <span className="auth-logo-signal absolute inset-x-5 bottom-2" aria-hidden="true" />
         </motion.div>
 

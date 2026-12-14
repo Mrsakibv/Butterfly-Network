@@ -115,7 +115,7 @@ export const LeaderboardSeasonVault: React.FC<Props> = ({
                 type="button"
                 disabled={disabled}
                 onClick={() => onSelect(season.id)}
-                className={`group relative min-w-[180px] overflow-hidden rounded-2xl border p-3 text-left transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`group relative w-[220px] shrink-0 overflow-hidden rounded-2xl border p-3 text-left transition-[color,background-color,border-color,box-shadow,transform] duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
                   active
                     ? 'border-purple-400/45 bg-purple-500/[0.10] shadow-[0_0_30px_rgba(139,92,246,0.16)]'
                     : 'border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]'
@@ -163,7 +163,10 @@ export const LeaderboardSeasonVault: React.FC<Props> = ({
                       {live ? 'Live' : 'Saved'}
                     </span>
 
-                    <p className="mt-2 truncate text-[10px] text-slate-600">
+                    <p
+                      title={season.description || 'Season leaderboard archive'}
+                      className="mt-2 line-clamp-2 min-h-8 text-[10px] leading-4 text-slate-600"
+                    >
                       {season.description || 'Season leaderboard archive'}
                     </p>
                   </div>
