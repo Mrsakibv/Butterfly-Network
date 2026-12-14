@@ -33,6 +33,7 @@ type AfkTab =
   | 'games'
   | 'promos'
   | 'users'
+  | 'wallets'
   | 'logs'
   | 'ads'
   | 'security'
@@ -48,6 +49,7 @@ const sections: {
   { id: 'games', label: 'Mini-games', icon: Gamepad2 },
   { id: 'promos', label: 'Promo Codes', icon: Ticket },
   { id: 'users', label: 'Live AFK Users', icon: Users },
+  { id: 'wallets', label: 'Coin Wallets', icon: BadgeDollarSign },
   { id: 'logs', label: 'History & Logs', icon: History },
   { id: 'ads', label: 'Ads & Revenue', icon: Megaphone },
   { id: 'security', label: 'Security', icon: ShieldCheck },
@@ -77,6 +79,13 @@ interface AfkPromoRedemption {
   user_id: string;
   reward_coins: number;
   redeemed_at: string;
+}
+
+interface AfkWalletRow {
+  user_id: string;
+  username: string | null;
+  full_name: string | null;
+  balance: number;
 }
 
 interface AfkMission {
@@ -199,6 +208,12 @@ export const AdminAfk: React.FC = () => {
     id: string; user_id: string; amount: number; transaction_type: string;
     description: string | null; created_at: string;
   }>>([]);
+  const [walletRows, setWalletRows] = useState<AfkWalletRow[]>([]);
+  const [walletsLoading, setWalletsLoading] = useState(false);
+  const [walletRefresh, setWalletRefresh] = useState(0);
+  const [walletSearch, setWalletSearch] = useState('');
+  const [walletAmounts, setWalletAmounts] = useState<Record<string, string>>({});
+  const [walletUpdatingUserId, setWalletUpdatingUserId] = useState<string | null>(null);
   const [dashboardStats, setDashboardStats] = useState({
     activeUsers: 0, coinsToday: 0, missionClaimsToday: 0, promoRedemptions: 0,
   });
@@ -576,6 +591,84 @@ export const AdminAfk: React.FC = () => {
     return () => { cancelled = true; };
   }, [activeTab, liveRefresh]);
 
+  useEffect(() => {
+    if (activeTab !== 'wallets') return;
+    let cancelled = false;
+
+    const loadWallets = async () => {
+      setWalletsLoading(true);
+      try {
+        const { data, error } = await supabase.rpc('admin_list_afk_wallets');
+        if (error) throw error;
+        if (!cancelled) {
+          setWalletRows(((data ?? []) as AfkWalletRow[]).map((row) => ({
+            ...row,
+            balance: Number(row.balance),
+          })));
+        }
+      } catch (error) {
+        console.error('AFK coin wallets load failed:', error);
+        if (!cancelled) {
+          setNotice(
+            `Coin wallet load failed: ${error instanceof Error ? error.message : String(error)}. Run supabase-afk-coin-management.sql in Supabase first.`
+          );
+        }
+      } finally {
+        if (!cancelled) setWalletsLoading(false);
+      }
+    };
+
+    void loadWallets();
+    return () => { cancelled = true; };
+  }, [activeTab, walletRefresh]);
+
+  const adjustWallet = async (
+    userId: string,
+    action: 'add' | 'subtract' | 'reset'
+  ) => {
+    const amount = action === 'reset' ? null : Number(walletAmounts[userId]);
+    if (
+      action !== 'reset' &&
+      (!Number.isSafeInteger(amount) || amount === null || amount < 1 || amount > 1_000_000_000)
+    ) {
+      setNotice('Coin amount must be a whole number between 1 and 1,000,000,000.');
+      return;
+    }
+
+    setWalletUpdatingUserId(userId);
+    setNotice('');
+    try {
+      const { data, error } = await supabase.rpc('admin_adjust_afk_coins', {
+        p_user_id: userId,
+        p_action: action,
+        p_amount: amount,
+      });
+      if (error) throw error;
+      const result = Array.isArray(data)
+        ? data[0] as { previous_balance: number; new_balance: number } | undefined
+        : undefined;
+      const newBalance = Number(result?.new_balance);
+      if (!Number.isSafeInteger(newBalance) || newBalance < 0) {
+        throw new Error('The adjustment returned an invalid wallet balance.');
+      }
+
+      setWalletRows((current) => current.map((row) =>
+        row.user_id === userId ? { ...row, balance: newBalance } : row
+      ));
+      setWalletAmounts((current) => ({ ...current, [userId]: '' }));
+      setNotice(
+        `${action === 'reset' ? 'Reset' : action === 'add' ? 'Added to' : 'Deducted from'} ${walletRows.find((row) => row.user_id === userId)?.username ?? 'user'}'s wallet. New balance: ${newBalance.toLocaleString()} BC.`
+      );
+    } catch (error) {
+      console.error('AFK coin wallet adjustment failed:', error);
+      setNotice(
+        `Coin adjustment failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+    } finally {
+      setWalletUpdatingUserId(null);
+    }
+  };
+
   const loadPromos = async () => {
     setPromosLoading(true);
     try {
@@ -869,6 +962,11 @@ export const AdminAfk: React.FC = () => {
         {description}
       </p>
     </div>
+  );
+  const walletSearchTerm = walletSearch.trim().toLowerCase();
+  const filteredWalletRows = walletRows.filter((row) =>
+    [row.username, row.full_name, row.user_id]
+      .some((value) => value?.toLowerCase().includes(walletSearchTerm))
   );
   return (
     <AdminLayout active="afk" permission="afk">
@@ -1598,6 +1696,122 @@ export const AdminAfk: React.FC = () => {
                       <td className="py-3">{Number(session.reward_coins || 0).toLocaleString()}</td>
                     </tr>)}</tbody>
                   </table></div>}
+              </div>
+            </>
+          )}
+          {activeTab === 'wallets' && (
+            <>
+              {heading(
+                'AFK / BC Coin Management',
+                'AFK reward coins এবং Butterfly Coins একই wallet balance। প্রতিটি পরিবর্তন coin ledger-এ সংরক্ষিত হয়।'
+              )}
+              <div className={panel}>
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-slate-400">
+                    {walletRows.length.toLocaleString()} user wallet(s)
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="search"
+                      value={walletSearch}
+                      onChange={(event) => setWalletSearch(event.target.value)}
+                      placeholder="Search username"
+                      aria-label="Search users by username"
+                      className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-purple-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setWalletRefresh((value) => value + 1)}
+                      disabled={walletsLoading}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs hover:bg-white/5 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${walletsLoading ? 'animate-spin' : ''}`} />
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+                {walletsLoading ? (
+                  <p className="py-6 text-sm text-slate-400">Loading coin wallets…</p>
+                ) : walletRows.length === 0 ? (
+                  <p className="py-6 text-sm text-slate-400">No user wallets found.</p>
+                ) : filteredWalletRows.length === 0 ? (
+                  <p className="py-6 text-sm text-slate-400">No users match that search.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="text-xs text-slate-500">
+                        <tr>
+                          <th className="pb-3 pr-4">Username</th>
+                          <th className="pb-3 pr-4">AFK / BC Coins</th>
+                          <th className="pb-3 pr-4">Amount</th>
+                          <th className="pb-3">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredWalletRows.map((row) => {
+                          const userLabel = row.username || row.full_name || row.user_id;
+                          return (
+                            <tr key={row.user_id} className="border-t border-white/5">
+                              <td className="py-3 pr-4 font-medium text-slate-200">
+                                {row.username ? `@${row.username}` : userLabel}
+                              </td>
+                              <td className="py-3 pr-4 font-semibold tabular-nums text-amber-200">
+                                {row.balance.toLocaleString()} BC
+                              </td>
+                              <td className="py-3 pr-4">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="1000000000"
+                                  step="1"
+                                  value={walletAmounts[row.user_id] ?? ''}
+                                  onChange={(event) => setWalletAmounts((current) => ({
+                                    ...current,
+                                    [row.user_id]: event.target.value,
+                                  }))}
+                                  aria-label={`Coin amount for ${userLabel}`}
+                                  className="w-36 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white focus:border-purple-500"
+                                />
+                              </td>
+                              <td className="py-3">
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void adjustWallet(row.user_id, 'add')}
+                                    disabled={walletUpdatingUserId !== null}
+                                    className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:cursor-wait disabled:opacity-50"
+                                  >
+                                    Add
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void adjustWallet(row.user_id, 'subtract')}
+                                    disabled={walletUpdatingUserId !== null}
+                                    className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-50"
+                                  >
+                                    Remove
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (window.confirm(`Reset all BC coins for ${userLabel}?`)) {
+                                        void adjustWallet(row.user_id, 'reset');
+                                      }
+                                    }}
+                                    disabled={walletUpdatingUserId !== null || row.balance === 0}
+                                    className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:cursor-wait disabled:opacity-50"
+                                  >
+                                    Reset
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </>
           )}

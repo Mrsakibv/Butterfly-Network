@@ -58,7 +58,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({ slug, onOpenPlay
 
   return (
     <div className="pt-28 pb-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:space-y-12 sm:px-6 lg:px-8">
         {/* Back Link */}
         <div>
           <button
@@ -71,7 +71,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({ slug, onOpenPlay
         </div>
 
         {/* Hero Section for Game Mode */}
-        <div className="relative rounded-3xl glass-panel border border-purple-500/30 p-8 sm:p-12 overflow-hidden shadow-2xl">
+        <div className="glass-panel relative overflow-hidden rounded-3xl border border-purple-500/30 p-5 shadow-2xl sm:p-8 lg:p-12">
           <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none -z-10" />
 
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
@@ -93,7 +93,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({ slug, onOpenPlay
                 </div>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white font-heading tracking-tight">
+              <h1 className="break-words font-heading text-[clamp(2rem,7vw,3rem)] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {gameMode.name}
               </h1>
 
@@ -117,7 +117,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({ slug, onOpenPlay
             {/* Quick Play Card on Right */}
             <div className="w-full lg:w-80 p-6 rounded-2xl bg-black/50 border border-white/10 space-y-4 shrink-0">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Connect</span>
-              <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/20 font-mono text-sm font-bold text-white text-center">
+              <div className="break-all rounded-xl border border-purple-500/20 bg-purple-950/40 p-3 text-center font-mono text-sm font-bold text-white">
                 {SERVER_CONFIG.javaIp}
               </div>
               <CopyIpButton ip={SERVER_CONFIG.javaIp} label="Copy Server IP" variant="primary" className="w-full" />

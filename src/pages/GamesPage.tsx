@@ -11,7 +11,7 @@ import {
   Sparkles, 
   CheckCircle2 
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { GameMode } from '../types';
 
 interface GamesPageProps {
@@ -77,7 +77,7 @@ export const GamesPage: React.FC<GamesPageProps> = ({ onOpenPlayModal }) => {
             <span>Discover Every Game Mode</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white font-heading tracking-tight">
+          <h1 className="text-[clamp(2rem,7vw,3rem)] font-extrabold text-white font-heading tracking-tight sm:text-5xl">
             Butterfly Network Game Modes
           </h1>
 
@@ -108,11 +108,10 @@ export const GamesPage: React.FC<GamesPageProps> = ({ onOpenPlayModal }) => {
           {filteredModes.map((mode, idx) => (
             <motion.div
               key={mode.id || mode.slug || idx}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
-              onClick={() => navigate(`/games/${mode.slug}`)}
-              className="group rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 p-6 flex flex-col justify-between cursor-pointer transition-all duration-300 hover:scale-[1.02]"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.48, delay: idx * 0.045, ease: [0.22, 1, 0.36, 1] }}
+              className="glass-panel-interactive group flex flex-col justify-between rounded-2xl p-5 sm:p-6"
             >
               <div>
                 {/* Header */}
@@ -160,18 +159,22 @@ export const GamesPage: React.FC<GamesPageProps> = ({ onOpenPlayModal }) => {
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={(e) => {
-                      e.stopPropagation();
                       onOpenPlayModal();
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500"
+                    className="rounded-lg bg-purple-600 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-500"
                   >
                     Play
                   </button>
-                  <span className="text-xs font-semibold text-purple-300 group-hover:underline inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/games/${mode.slug}`)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-purple-300 hover:text-white"
+                  >
                     <span>Guide</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
+                  </button>
                 </div>
               </div>
             </motion.div>
@@ -189,11 +192,11 @@ export const GamesPage: React.FC<GamesPageProps> = ({ onOpenPlayModal }) => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            <CopyIpButton ip={SERVER_CONFIG?.javaIp} label="Copy Server IP" variant="primary" className="w-full md:w-auto" />
+          <div className="flex w-full flex-col items-center gap-3 sm:flex-row md:w-auto">
+            <CopyIpButton ip={SERVER_CONFIG?.javaIp} label="Copy Server IP" variant="primary" className="w-full sm:w-auto" />
             <button
               onClick={onOpenPlayModal}
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 shrink-0"
+              className="w-full shrink-0 rounded-xl border border-white/10 bg-white/5 px-6 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10 sm:w-auto"
             >
               How to Connect
             </button>

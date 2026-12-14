@@ -25,7 +25,7 @@ export const SocialPage: React.FC<SocialPageProps> = ({ onOpenPlayModal }) => {
     <div className="min-h-screen bg-gradient-to-b from-[#050505] to-[#0a0a0a]">
       <Navbar onOpenPlayModal={onOpenPlayModal} />
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <main className="container mx-auto min-w-0 max-w-3xl px-4 pb-8 pt-24 sm:px-6">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-3">
@@ -33,7 +33,7 @@ export const SocialPage: React.FC<SocialPageProps> = ({ onOpenPlayModal }) => {
               <Users className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-violet-400">
+              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-violet-400 sm:text-3xl">
                 Social Feed
               </h1>
               <p className="text-slate-400 text-sm">

@@ -458,7 +458,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPlayModal }) => {
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.07] backdrop-blur-md px-3">
+          <nav className="hidden md:flex items-center gap-1.5 p-.7 rounded-full bg-white/[0.04] border border-white/[0.07] backdrop-blur-md px-3">
             {mainNavLinks.map((link) => {
               const active = isActive(link.href);
 

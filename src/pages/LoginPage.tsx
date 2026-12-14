@@ -39,21 +39,6 @@ export const LoginPage: React.FC = () => {
   const [success, setSuccess] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
-  const particles = [
-    { x: -125, y: -70, size: 3, delay: 0 },
-    { x: 125, y: -55, size: 2, delay: 0.8 },
-    { x: -145, y: 30, size: 2, delay: 1.5 },
-    { x: 145, y: 40, size: 3, delay: 2.1 },
-    { x: -85, y: 95, size: 2, delay: 2.7 },
-    { x: 95, y: 90, size: 3, delay: 1.1 },
-    { x: -55, y: -115, size: 2, delay: 3 },
-    { x: 70, y: -105, size: 2, delay: 1.8 },
-    { x: -165, y: -10, size: 2, delay: 2.4 },
-    { x: 165, y: -5, size: 2, delay: 0.5 },
-    { x: -110, y: -115, size: 3, delay: 3.2 },
-    { x: 110, y: -105, size: 2, delay: 2.2 },
-  ];
-
   const checkUsernameTaken = async (uname: string) => {
     if (!uname) return false;
 
@@ -330,47 +315,28 @@ export const LoginPage: React.FC = () => {
       <div className="pointer-events-none absolute inset-0">
 
         {/* Main purple atmosphere */}
-        <motion.div
-          animate={{
-            scale: [1, 1.12, 1],
-            opacity: [0.16, 0.3, 0.16],
-          }}
-          transition={{
-            duration: 7,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
+        <div
           className="absolute left-1/2 top-[15%] -translate-x-1/2 w-[650px] h-[650px] rounded-full bg-purple-700/20 blur-[150px]"
         />
 
         {/* Secondary atmosphere */}
-        <motion.div
-          animate={{
-            x: [-80, 80, -80],
-            y: [40, -30, 40],
-            opacity: [0.07, 0.18, 0.07],
-          }}
-          transition={{
-            duration: 11,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
+        <div
           className="absolute left-[5%] bottom-[-250px] w-[550px] h-[550px] rounded-full bg-indigo-700/20 blur-[150px]"
         />
 
         {/* Top atmosphere */}
-        <motion.div
-          animate={{
-            x: [50, -50, 50],
-            opacity: [0.06, 0.15, 0.06],
-          }}
-          transition={{
-            duration: 9,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
+        <div
           className="absolute right-[5%] top-[-250px] w-[450px] h-[450px] rounded-full bg-violet-600/20 blur-[130px]"
         />
+
+        <svg className="auth-network-map absolute inset-0 h-full w-full" viewBox="0 0 1200 800" aria-hidden="true">
+          <path className="auth-signal" d="M-40 565H250L360 455H600L720 575H920L1040 455H1240" />
+          <path className="auth-signal auth-signal-secondary" d="M180 -40V185L300 305H495L585 215H800L910 325V540" />
+          <circle className="auth-node" cx="360" cy="455" r="4" />
+          <circle className="auth-node auth-node-delayed" cx="720" cy="575" r="4" />
+          <circle className="auth-node" cx="585" cy="215" r="4" />
+          <circle className="auth-node auth-node-delayed" cx="910" cy="325" r="4" />
+        </svg>
 
         {/* Grid */}
         <div
@@ -409,151 +375,13 @@ export const LoginPage: React.FC = () => {
         ======================================================= */}
 
         <motion.div
-          initial={{
-            opacity: 0,
-            y: -20,
-            scale: 0.85,
-          }}
-          animate={{
-            opacity: 1,
-            y: 0,
-            scale: 1,
-          }}
-          transition={{
-            duration: 0.8,
-            ease: [0.16, 1, 0.3, 1],
-          }}
-          className="relative mx-auto mb-5 w-[220px] h-[205px] flex items-center justify-center"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mx-auto mb-5 flex h-28 w-48 items-center justify-center"
         >
-
-          {/* Glow */}
-          <motion.div
-            animate={{
-              scale: [0.85, 1.08, 0.85],
-              opacity: [0.2, 0.42, 0.2],
-            }}
-            transition={{
-              duration: 4,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="absolute w-[180px] h-[180px] rounded-full bg-purple-600/20 blur-[55px]"
-          />
-
-          {/* Outer ring */}
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{
-              duration: 18,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className="absolute w-[200px] h-[200px] rounded-full border border-purple-500/20"
-          >
-            <div className="absolute -top-[2px] left-1/2 -translate-x-1/2 w-14 h-[3px] rounded-full bg-gradient-to-r from-transparent via-purple-400 to-transparent shadow-[0_0_15px_rgba(168,85,247,0.9)]" />
-
-            <div className="absolute -bottom-[2px] left-1/2 -translate-x-1/2 w-9 h-[2px] rounded-full bg-violet-400/60 blur-[1px]" />
-          </motion.div>
-
-          {/* Second ring */}
-          <motion.div
-            animate={{ rotate: -360 }}
-            transition={{
-              duration: 13,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className="absolute w-[160px] h-[160px] rounded-full border border-violet-400/20 border-dashed"
-          >
-            <div className="absolute top-1/2 -right-[3px] -translate-y-1/2 w-[6px] h-[6px] rounded-full bg-purple-400 shadow-[0_0_15px_rgba(168,85,247,1)]" />
-
-            <div className="absolute top-1/2 -left-[3px] -translate-y-1/2 w-[4px] h-[4px] rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(99,102,241,1)]" />
-          </motion.div>
-
-          {/* Particles */}
-          {particles.map((particle, index) => (
-            <motion.span
-              key={index}
-              initial={{
-                x: particle.x,
-                y: particle.y,
-                opacity: 0,
-              }}
-              animate={{
-                x: [
-                  particle.x,
-                  particle.x + (index % 2 === 0 ? 12 : -12),
-                  particle.x,
-                ],
-                y: [
-                  particle.y,
-                  particle.y - 15,
-                  particle.y,
-                ],
-                opacity: [0.15, 1, 0.15],
-                scale: [0.7, 1.25, 0.7],
-              }}
-              transition={{
-                duration: 3.5 + (index % 4),
-                delay: particle.delay,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-              className="absolute rounded-full bg-purple-300 shadow-[0_0_10px_rgba(192,132,252,0.9)]"
-              style={{
-                width: particle.size,
-                height: particle.size,
-              }}
-            />
-          ))}
-
-          {/* Orbiting particle */}
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{
-              duration: 7,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className="absolute w-[215px] h-[215px] rounded-full"
-          >
-            <div className="absolute top-1/2 -right-1 w-2 h-2 rounded-full bg-purple-300 shadow-[0_0_18px_rgba(216,180,254,1)]" />
-          </motion.div>
-
-          {/* Logo */}
-          <motion.div
-            animate={{
-              y: [-6, 6, -6],
-              rotate: [-1, 1, -1],
-            }}
-            transition={{
-              duration: 4.5,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="relative z-10"
-          >
-            <motion.div
-              animate={{
-                filter: [
-                  'drop-shadow(0 0 10px rgba(139,92,246,0.35))',
-                  'drop-shadow(0 0 28px rgba(139,92,246,0.75))',
-                  'drop-shadow(0 0 10px rgba(139,92,246,0.35))',
-                ],
-              }}
-              transition={{
-                duration: 3.5,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-            >
-              <img
-                src="/logo.png"
-                alt="Butterfly Network"
-                className="w-[140px] h-[140px] object-contain"
-              />
-            </motion.div>
-          </motion.div>
+          <img src="/logo.png" alt="Butterfly Network" className="relative z-10 h-24 w-24 object-contain" />
+          <span className="auth-logo-signal absolute inset-x-5 bottom-2" aria-hidden="true" />
         </motion.div>
 
         {/* =======================================================

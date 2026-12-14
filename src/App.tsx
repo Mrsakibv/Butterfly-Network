@@ -63,7 +63,7 @@ import { LoginRequiredPage } from './pages/LoginRequiredPage';
 import { AfkRewardsPage } from './pages/AfkRewardsPage';
 import { MorePage } from './pages/MorePage';
 import { AdminLeaderboard } from './pages/admin/AdminLeaderboard';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react';
 import { AdminSeasons } from './pages/admin/AdminSeasons';
 import { AdminMinecraft } from './pages/admin/AdminMinecraft';
 import { AdminAchievements } from './pages/admin/AdminAchievements';
@@ -77,34 +77,23 @@ import { MemoriesPage } from './pages/MemoriesPage';
 ========================================================= */
 
 function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  const [progress, setProgress] = useState(0);
   const [fadeOut, setFadeOut] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
 
   useEffect(() => {
-    let currentProgress = 0;
+    if (reduceMotion) {
+      onComplete();
+      return;
+    }
 
-    const interval = setInterval(() => {
-      const increment = Math.random() * 7 + 3;
-      currentProgress += increment;
+    const fadeTimer = window.setTimeout(() => setFadeOut(true), 620);
+    const completeTimer = window.setTimeout(onComplete, 920);
 
-      if (currentProgress >= 100) {
-        currentProgress = 100;
-        clearInterval(interval);
-
-        setTimeout(() => {
-          setFadeOut(true);
-
-          setTimeout(() => {
-            onComplete();
-          }, 650);
-        }, 250);
-      }
-
-      setProgress(Math.floor(currentProgress));
-    }, 120);
-
-    return () => clearInterval(interval);
-  }, [onComplete]);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(completeTimer);
+    };
+  }, [onComplete, reduceMotion]);
 
   return (
     <div
@@ -160,7 +149,7 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
       <div
         className="absolute left-[10%] top-[10%] h-[420px] w-[420px] rounded-full bg-purple-600/10 blur-[120px]"
         style={{
-          animation: 'butterflyGlowOne 7s ease-in-out infinite',
+          animation: reduceMotion ? 'none' : 'butterflyGlowOne 9s ease-in-out infinite',
         }}
       />
 
@@ -168,27 +157,17 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
       <div
         className="absolute bottom-[5%] right-[10%] h-[400px] w-[400px] rounded-full bg-sky-500/10 blur-[120px]"
         style={{
-          animation: 'butterflyGlowTwo 8s ease-in-out infinite',
+          animation: reduceMotion ? 'none' : 'butterflyGlowTwo 10s ease-in-out infinite',
         }}
       />
 
-      {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {Array.from({ length: 28 }).map((_, index) => (
-          <span
-            key={index}
-            className="absolute h-[2px] w-[2px] rounded-full bg-purple-300/70 shadow-[0_0_8px_rgba(139,92,246,0.8)]"
-            style={{
-              left: `${(index * 37) % 100}%`,
-              top: `${(index * 53) % 100}%`,
-              animation: `butterflyParticle ${
-                3 + (index % 5)
-              }s linear infinite`,
-              animationDelay: `${(index % 7) * 0.45}s`,
-            }}
-          />
-        ))}
-      </div>
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-50" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M-40 180C150 130 225 330 410 270S665 130 780 245 965 390 1240 280M-40 620C155 680 250 485 425 540S675 730 820 610 1020 455 1240 520" stroke="rgba(196,181,253,.28)" strokeWidth="1" />
+        <path d="M-40 180C150 130 225 330 410 270S665 130 780 245 965 390 1240 280" className={reduceMotion ? '' : 'loader-signal-path'} stroke="rgba(196,181,253,.9)" strokeWidth="1.5" />
+        <circle cx="410" cy="270" r="3" fill="#C4B5FD" />
+        <circle cx="780" cy="245" r="3" fill="#67E8F9" />
+        <circle cx="820" cy="610" r="3" fill="#C4B5FD" />
+      </svg>
 
       {/* Main loading content */}
       <div className="relative z-10 flex w-[90%] max-w-[520px] flex-col items-center text-center">
@@ -196,30 +175,14 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
         {/* Logo */}
         <div className="relative mb-7 flex h-[180px] w-[180px] items-center justify-center">
 
-          {/* Outer rotating ring */}
-          <div
-            className="absolute h-[185px] w-[185px] rounded-full border border-purple-500/20 border-b-sky-400/70"
-            style={{
-              animation:
-                'butterflyRotateReverse 10s linear infinite',
-            }}
-          />
-
-          {/* Inner rotating ring */}
-          <div
-            className="absolute h-[155px] w-[155px] rounded-full border border-purple-400/25 border-t-sky-400/80"
-            style={{
-              animation:
-                'butterflyRotate 7s linear infinite',
-            }}
-          />
+          <div className="absolute h-[185px] w-[185px] rounded-full border border-purple-300/20" />
+          <div className="absolute h-[155px] w-[155px] rounded-full border border-dashed border-sky-300/20" />
 
           {/* Logo glow */}
           <div
             className="absolute h-[115px] w-[115px] rounded-full bg-purple-600/30 blur-[35px]"
             style={{
-              animation:
-                'butterflyLogoPulse 2.4s ease-in-out infinite',
+              animation: reduceMotion ? 'none' : 'butterflyLogoPulse 4s ease-in-out infinite',
             }}
           />
 
@@ -232,7 +195,7 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
               filter:
                 'drop-shadow(0 0 15px rgba(139,92,246,0.9)) drop-shadow(0 0 40px rgba(56,189,248,0.35))',
               animation:
-                'butterflyLogoFloat 3s ease-in-out infinite',
+                reduceMotion ? 'none' : 'butterflyLogoFloat 4s ease-in-out infinite',
             }}
           />
         </div>
@@ -270,8 +233,7 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
           <span
             className="h-[7px] w-[7px] rounded-full bg-green-400 shadow-[0_0_8px_#22c55e,0_0_18px_rgba(34,197,94,0.5)]"
             style={{
-              animation:
-                'butterflyStatusPulse 1.2s ease-in-out infinite',
+              animation: reduceMotion ? 'none' : 'butterflyStatusPulse 2s ease-in-out infinite',
             }}
           />
 
@@ -279,28 +241,17 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
 
         </div>
 
-        {/* Progress bar */}
+        {/* Signal indicator */}
         <div className="w-full max-w-[420px]">
 
           <div className="h-[5px] w-full overflow-hidden rounded-full bg-white/[0.07] shadow-inner">
-
-            <div
-              className="h-full rounded-full transition-all duration-150"
-              style={{
-                width: `${progress}%`,
-                background:
-                  'linear-gradient(90deg, #7c3aed, #8b5cf6, #38bdf8)',
-                boxShadow:
-                  '0 0 12px rgba(139,92,246,0.8), 0 0 25px rgba(56,189,248,0.3)',
-              }}
-            />
+            <div className={`h-full w-1/3 rounded-full bg-gradient-to-r from-purple-500 via-violet-300 to-cyan-300 shadow-[0_0_16px_rgba(139,92,246,0.55)] ${reduceMotion ? '' : 'loader-signal-track'}`} />
 
           </div>
 
-          {/* Progress information */}
           <div className="mt-2 flex justify-between font-mono text-[9px] tracking-[1.5px] text-white/30">
-            <span>INITIALIZING SERVER</span>
-            <span>{progress}%</span>
+            <span>CONNECTING TO NETWORK</span>
+            <span>JAVA · BEDROCK</span>
           </div>
 
         </div>
@@ -311,8 +262,7 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
           <span
             className="text-purple-400"
             style={{
-              animation:
-                'butterflyTipSpin 3s linear infinite',
+              animation: reduceMotion ? 'none' : 'butterflyLogoPulse 4s ease-in-out infinite',
             }}
           >
             ✦
@@ -359,26 +309,6 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
           }
         }
 
-        @keyframes butterflyRotate {
-          from {
-            transform: rotate(0deg);
-          }
-
-          to {
-            transform: rotate(360deg);
-          }
-        }
-
-        @keyframes butterflyRotateReverse {
-          from {
-            transform: rotate(360deg);
-          }
-
-          to {
-            transform: rotate(0deg);
-          }
-        }
-
         @keyframes butterflyStatusPulse {
           0%, 100% {
             opacity: 0.4;
@@ -388,26 +318,6 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
           50% {
             opacity: 1;
             transform: scale(1);
-          }
-        }
-
-        @keyframes butterflyParticle {
-          0% {
-            transform: translateY(30px) scale(0.5);
-            opacity: 0;
-          }
-
-          20% {
-            opacity: 0.8;
-          }
-
-          80% {
-            opacity: 0.5;
-          }
-
-          100% {
-            transform: translateY(-120px) scale(1);
-            opacity: 0;
           }
         }
 
@@ -431,14 +341,29 @@ function LoadingScreen({ onComplete }: { onComplete: () => void }) {
           }
         }
 
-        @keyframes butterflyTipSpin {
+        @keyframes butterflySignalTravel {
+          to {
+            stroke-dashoffset: -120;
+          }
+        }
+
+        @keyframes butterflyLoaderSweep {
           from {
-            transform: rotate(0deg);
+            transform: translateX(-120%);
           }
 
           to {
-            transform: rotate(360deg);
+            transform: translateX(420%);
           }
+        }
+
+        .loader-signal-path {
+          stroke-dasharray: 1 11;
+          animation: butterflySignalTravel 8s linear infinite;
+        }
+
+        .loader-signal-track {
+          animation: butterflyLoaderSweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
       `}</style>
 
@@ -454,6 +379,7 @@ function AppContent() {
   const { path, gameSlug, navigate } = useRouter();
   const [playModalOpen, setPlayModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
 
   const isAdminRoute = path.startsWith('/admin');
 
@@ -865,10 +791,10 @@ function AppContent() {
         <AnimatePresence mode="wait">
           <motion.div
             key={path}
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            exit={reduceMotion ? undefined : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
+            transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {renderCurrentPage()}
           </motion.div>
@@ -890,16 +816,16 @@ function AppContent() {
       />
 
       {/* Main Content View with route transition */}
-      <main className="z-10 flex-1">
+      <main className="site-main z-10 min-w-0 flex-1">
 
         <AnimatePresence mode="wait">
 
           <motion.div
             key={path}
-            initial={shouldSkipAnimation ? false : { opacity: 0 }}
+            initial={shouldSkipAnimation || reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
             animate={{ opacity: 1 }}
-            exit={shouldSkipAnimation ? undefined : { opacity: 0 }}
-            transition={shouldSkipAnimation ? { duration: 0 } : { duration: 0.2 }}
+            exit={shouldSkipAnimation || reduceMotion ? undefined : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
+            transition={shouldSkipAnimation || reduceMotion ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {renderCurrentPage()}
           </motion.div>
@@ -941,21 +867,24 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <ToastProvider>
+      <MotionConfig reducedMotion="user">
+        <ToastProvider>
 
-        <RouterProvider>
+          <RouterProvider>
 
-          <AppContent />
+            <AppContent />
 
-          {isLoading && (
-            <LoadingScreen
-              onComplete={handleLoadingComplete}
-            />
-          )}
+            {isLoading && (
+              <LoadingScreen
+                onComplete={handleLoadingComplete}
+              />
+            )}
 
-        </RouterProvider>
+          </RouterProvider>
 
-      </ToastProvider>
+        </ToastProvider>
+      </MotionConfig>
+
     </AuthProvider>
   );
 }

@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Logo } from '../../components/Logo';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -264,6 +264,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 }) => {
   const { loading, isStaff, can, email, role, permissions } = useAuth();
   const { navigate, path } = useRouter();
+  const reduceMotion = useReducedMotion() ?? false;
 
   // The page's own permission is always used.
   // No permission inheritance.
@@ -324,24 +325,24 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#050505] text-white">
-      <aside className="w-64 shrink-0 border-r border-white/10 bg-black/40 p-5">
+    <div className="admin-shell flex min-h-screen flex-col bg-[#050505] text-white md:flex-row">
+      <aside className="w-full shrink-0 border-b border-white/10 bg-black/40 p-4 sm:p-5 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
         <button
           onClick={() => navigate('/')}
-          className="mb-6 flex items-center gap-2 text-sm text-slate-400 hover:text-white"
+          className="mb-4 flex items-center gap-2 text-sm text-slate-400 hover:text-white md:mb-6"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to site
         </button>
 
-        <div className="mb-6">
+        <div className="mb-4 md:mb-6">
           <Logo size="md" showText={false} />
           <p className="mt-2 text-sm font-bold tracking-wide text-purple-400">
             Admin Panel
           </p>
         </div>
 
-        <nav className="space-y-1">
+        <nav aria-label="Admin sections" className="flex max-h-32 gap-1 overflow-x-auto overscroll-x-contain pb-1 md:max-h-[calc(100vh-285px)] md:flex-col md:overflow-x-visible md:overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = active === item.key;
@@ -350,7 +351,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <button
                 key={item.key}
                 onClick={() => navigate(item.path)}
-                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
+                className={`flex w-max shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium transition-colors md:w-full ${
                   isActive
                     ? 'bg-purple-600/20 text-purple-300'
                     : 'text-slate-400 hover:bg-white/5 hover:text-white'
@@ -363,7 +364,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           })}
         </nav>
 
-        <div className="mt-8 border-t border-white/10 pt-4">
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 md:mt-8 md:block md:pt-4">
+          <div className="min-w-0">
           <p className="truncate text-xs text-slate-500">
             {email}
           </p>
@@ -373,15 +375,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           </p>
 
           {permissions.length > 0 && (
-            <p className="mt-1 text-[10px] text-slate-600">
+            <p className="mt-1 hidden text-[10px] text-slate-600 md:block">
               {permissions.length} permission
               {permissions.length !== 1 ? 's' : ''}
             </p>
           )}
+          </div>
 
           <button
             onClick={handleLogout}
-            className="mt-3 flex w-full items-center gap-2 rounded-xl px-4 py-2 text-sm text-red-400 hover:bg-red-500/10"
+            className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 md:mt-3 md:w-full"
           >
             <LogOut className="h-4 w-4" />
             Log out
@@ -389,16 +392,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto p-8">
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 md:overflow-y-auto lg:p-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={path}
-            initial={{ opacity: 0, y: 10 }}
+            initial={reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 1rem 0)' }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            exit={reduceMotion ? undefined : { opacity: 0, clipPath: 'inset(0 0 1rem 0)' }}
             transition={{
-              duration: 0.24,
-              ease: 'easeOut',
+              duration: reduceMotion ? 0 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
             }}
           >
             {children}

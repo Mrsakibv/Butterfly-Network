@@ -5,6 +5,11 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Outfit', 'Plus Jakarta Sans', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --surface-1: rgba(14, 15, 23, 0.88);
+    --surface-2: rgba(20, 21, 31, 0.72);
+    --line-subtle: rgba(255, 255, 255, 0.085);
+    --accent-violet: #a78bfa;
+    --motion-curve: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Mobile-friendly tap and scroll behaviors */
@@ -16,6 +21,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     touch-action: manipulation;
+    color-scheme: dark;
   }
 
   body {
@@ -23,11 +29,17 @@
     background-color: #050505;
     color: #e5e7eb;
     overflow-x: hidden;
+    min-width: 320px;
   }
 
   :focus-visible {
     outline: 2px solid #a78bfa;
     outline-offset: 3px;
+  }
+
+  button,
+  a[href] {
+    touch-action: manipulation;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -82,11 +94,13 @@
 
 /* Professional Polish Glassmorphism & Surface Helpers */
 .glass-panel {
-  background: rgba(0, 0, 0, 0.65);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent 48%),
+    var(--surface-1);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line-subtle);
+  box-shadow: 0 18px 52px -32px rgba(0, 0, 0, 0.88);
 }
 
 @media (max-width: 768px) {
@@ -97,31 +111,31 @@
 }
 
 .glass-panel-interactive {
-  background: rgba(10, 10, 15, 0.65);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent 48%),
+    var(--surface-2);
+  border: 1px solid var(--line-subtle);
+  box-shadow: 0 14px 36px -28px rgba(0, 0, 0, 0.8);
+  transition:
+    transform 420ms var(--motion-curve),
+    border-color 320ms ease,
+    background-color 320ms ease,
+    box-shadow 420ms var(--motion-curve);
 }
 
-.glass-panel-interactive:hover {
-  background: rgba(16, 16, 26, 0.85);
-  border-color: rgba(168, 85, 247, 0.4);
-  box-shadow: 0 16px 40px -10px rgba(124, 58, 237, 0.25);
-  transform: translateY(-2px);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass-panel-interactive:hover {
+    background-color: rgba(25, 24, 39, 0.88);
+    border-color: rgba(167, 139, 250, 0.34);
+    box-shadow: 0 22px 48px -26px rgba(124, 58, 237, 0.28);
+    transform: translateY(-3px);
+  }
 }
 
 @media (max-width: 768px) {
-  .glass-panel-interactive {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.3);
-  }
-
-  .glass-panel-interactive:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px -5px rgba(124, 58, 237, 0.2);
+  .glass-panel {
+    box-shadow: 0 12px 30px -24px rgba(0, 0, 0, 0.8);
   }
 }
 
@@ -135,6 +149,34 @@
 
 .glow-text-purple {
   text-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+}
+
+.site-main,
+.admin-shell {
+  min-width: 0;
+  isolation: isolate;
+}
+
+.site-main :where(img, video, iframe) {
+  max-width: 100%;
+}
+
+.site-main :where(table),
+.admin-shell :where(table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+#main-navbar button,
+#main-navbar a[href] {
+  min-height: 44px;
+}
+
+#main-navbar a[href] {
+  min-width: 44px;
 }
 
 /* Atmospheric Gradients */
@@ -618,172 +660,73 @@
   animation: shimmer 2.5s infinite;
 }
 
-/* Mobile-specific optimizations for all sections */
 @media (max-width: 768px) {
-  /* Section spacing adjustments */
-  section {
-    padding-top: 3rem !important;
-    padding-bottom: 3rem !important;
-  }
-
-  /* Headings mobile optimization */
-  h1 {
-    font-size: clamp(1.75rem, 6vw, 2.5rem) !important;
-    line-height: 1.2 !important;
-  }
-
-  h2 {
-    font-size: clamp(1.5rem, 5vw, 2rem) !important;
-    line-height: 1.3 !important;
-  }
-
-  h3 {
-    font-size: clamp(1.1rem, 4vw, 1.4rem) !important;
-    line-height: 1.35 !important;
-  }
-
-  /* Better touch targets */
-  button, a {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Card spacing improvements */
-  .glass-panel,
-  .glass-panel-interactive {
-    padding: 1.25rem !important;
-  }
-
-  /* Grid gap reductions for mobile */
-  .grid {
-    gap: 1rem !important;
-  }
-
-  /* Text readability improvements */
-  p, span, div {
-    font-size: clamp(0.875rem, 2.5vw, 1rem);
-  }
-
-  /* Reduce excessive padding on containers */
-  .px-4 {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  /* Badge and small text optimization */
-  .text-xs {
-    font-size: 0.7rem !important;
-  }
-
-  .text-sm {
-    font-size: 0.825rem !important;
-  }
-
-  /* Prevent text overflow on small screens */
-  .truncate {
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  /* Improve flex wrapping for small screens */
-  .flex-wrap {
-    gap: 0.75rem;
-  }
-}
-
-/* Extra small phones (320px-375px) */
-@media (max-width: 375px) {
-  /* Tighter spacing for very small screens */
-  section {
-    padding-top: 2rem !important;
-    padding-bottom: 2rem !important;
-  }
-
-  /* Further reduce heading sizes */
-  h1 {
-    font-size: 1.5rem !important;
-  }
-
-  h2 {
-    font-size: 1.35rem !important;
-  }
-
-  h3 {
-    font-size: 1.1rem !important;
-  }
-
-  /* Reduce container padding */
-  .px-4 {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-
-  /* Smaller buttons for tiny screens */
-  .hero-button,
-  .hero-link-button {
-    min-height: 44px;
-    padding: 0.65rem 0.9rem;
-    font-size: 0.85rem;
-  }
-
-  /* Text overflow prevention */
-  p, span, div {
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-
-  /* Card text handling */
-  .glass-panel,
-  .glass-panel-interactive {
-    padding: 1rem !important;
-  }
-}
-
-/* Mobile input and form optimizations */
-@media (max-width: 768px) {
+  /* Keep form controls at a readable size and prevent iOS focus zoom. */
   input, textarea, select {
-    font-size: 16px !important; /* Prevents iOS zoom on focus */
+    font-size: 16px;
   }
 
-  /* Better modal sizing on mobile */
+  .site-main section[class~="py-20"] {
+    padding-block: 3rem;
+  }
+
+  .site-main section[class~="py-24"] {
+    padding-block: 3.5rem;
+  }
+
+  .site-main .grid {
+    gap: 1rem;
+  }
+
+  .site-main .glass-panel,
+  .site-main .glass-panel-interactive {
+    padding: 1.25rem;
+  }
+
   [role="dialog"] {
-    max-height: 90vh;
+    max-height: min(90dvh, 48rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  /* Improve button spacing in groups */
-  .flex.gap-2, .flex.gap-3 {
-    gap: 0.75rem !important;
-  }
-
-  /* Ensure videos and images are responsive */
-  img, video, iframe {
+  .site-main img,
+  .site-main video,
+  .site-main iframe {
     max-width: 100%;
     height: auto;
   }
 
-  /* Better table handling on mobile */
-  table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+  .site-main {
+    min-width: 0;
+  }
+
+  .admin-shell input,
+  .admin-shell textarea,
+  .admin-shell select {
+    font-size: 16px;
   }
 }
 
-/* Landscape orientation on mobile devices */
-@media (max-width: 768px) and (orientation: landscape) {
-  .hero-shell {
-    min-height: auto;
-    padding-top: 2rem;
-    padding-bottom: 2rem;
+@media (max-width: 480px) {
+  .site-main section[class~="py-20"] {
+    padding-block: 2.75rem;
+  }
+
+  .site-main section[class~="py-24"] {
+    padding-block: 3rem;
   }
 
   #hero {
-    min-height: 70vh !important;
+    min-height: max(42rem, 92svh);
+    background-position: 58% center;
+  }
+
+  .glass-panel,
+  .glass-panel-interactive {
+    border-radius: 1.15rem;
   }
 }
 
-/* High DPI screens (Retina displays) */
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
   body {
     -webkit-font-smoothing: antialiased;
@@ -791,6 +734,106 @@
   }
 }
 
+.butterfly-network-backdrop .signal-path {
+  stroke-dasharray: 2 14;
+  stroke-dashoffset: 0;
+  animation: network-signal-travel 18s linear infinite;
+}
+
+.butterfly-network-backdrop .signal-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: network-node-breathe 5.5s ease-in-out infinite;
+}
+
+.hero-network-map .hero-signal {
+  stroke-dasharray: 1 16;
+  stroke-dashoffset: 0;
+  animation: network-signal-travel 12s linear infinite;
+}
+
+.hero-network-map .hero-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: network-node-breathe 4.8s ease-in-out infinite;
+}
+
+.auth-network-map {
+  opacity: 0.3;
+}
+
+.auth-network-map .auth-signal {
+  fill: none;
+  stroke: rgba(167, 139, 250, 0.28);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 14;
+  animation: network-signal-travel 18s linear infinite;
+}
+
+.auth-network-map .auth-signal-secondary {
+  stroke: rgba(125, 211, 252, 0.2);
+  animation-duration: 24s;
+}
+
+.auth-network-map .auth-node {
+  fill: #c4b5fd;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: network-node-breathe 5.5s ease-in-out infinite;
+}
+
+.auth-network-map .auth-node-delayed {
+  animation-delay: -2.75s;
+}
+
+.auth-logo-signal {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.5), transparent);
+  transform-origin: center;
+}
+
+.auth-logo-signal::after {
+  content: "";
+  display: block;
+  width: 18%;
+  height: 1px;
+  margin-left: -18%;
+  background: #c4b5fd;
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.9);
+  animation: auth-signal-pass 3.8s linear infinite;
+}
+
+@keyframes auth-signal-pass {
+  to { transform: translateX(550%); }
+}
+
+@keyframes network-signal-travel {
+  to { stroke-dashoffset: -160; }
+}
+
+@keyframes network-node-breathe {
+  0%, 100% { opacity: 0.42; transform: scale(0.88); }
+  50% { opacity: 0.95; transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly-network-backdrop .signal-path,
+  .butterfly-network-backdrop .signal-node,
+  .hero-network-map .hero-signal,
+  .hero-network-map .hero-node,
+  .auth-network-map .auth-signal,
+  .auth-network-map .auth-node,
+  .auth-logo-signal::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .checkout-summary {
+    position: static;
+    top: auto;
+  }
+}
 
 
 
