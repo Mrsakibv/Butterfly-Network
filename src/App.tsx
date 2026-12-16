@@ -687,7 +687,7 @@ function AppContent() {
       return <PlayersPage />;
     }
 
-    if (path === '/blog') {
+    if (path === '/blog' || path.startsWith('/blog/')) {
       return <BlogPage />;
     }
 

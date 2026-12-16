@@ -138,7 +138,7 @@ function setMetaTag(selector: string, attribute: 'name' | 'property', key: strin
   element.setAttribute('content', content);
 }
 
-export function updateSeo(path: string) {
+export function updateSeo(path: string, pageOverride?: Partial<SeoConfig>) {
   const isPrivate = privatePrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
   const matchedConfig =
     routeSeo[path] ||
@@ -151,6 +151,11 @@ export function updateSeo(path: string) {
       title: 'Minecraft Store Item | Butterfly Network',
       description:
         'View this Butterfly Network Minecraft store rank or package and its included features.',
+    }) ||
+    (path.startsWith('/blog/') && {
+      title: 'Butterfly Network Blog',
+      description:
+        'Read news, guides and gaming updates from Butterfly Network.',
     }) ||
     {
       title: 'Page Not Found | Butterfly Network',
@@ -165,7 +170,7 @@ export function updateSeo(path: string) {
         description: 'Private Butterfly Network account or administration page.',
         index: false,
       }
-    : matchedConfig;
+    : { ...matchedConfig, ...pageOverride };
 
   const normalizedPath =
     path === '/' ? '/' : `/${path.replace(/^\/+|\/+$/g, '')}`;
