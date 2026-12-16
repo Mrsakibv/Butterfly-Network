@@ -2,56 +2,82 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://butterfly.cc.cd/</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/leaderboard</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/store</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/social</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/more</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/faq</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/rules</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/contact</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/events</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/gallery</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/commands</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/vote</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/terms</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/players</loc>
-  </url>
-  <url>
-    <loc>https://butterfly.cc.cd/privacy</loc>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://butterfly.cc.cd/games</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/how-to-play</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/leaderboard</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/store</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/store/rank-comparison</loc>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://butterfly.cc.cd/blog</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/events</loc>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://butterfly.cc.cd/memories</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/gallery</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/faq</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/rules</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/commands</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/vote</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/players</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/apply</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/contact</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/terms</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/privacy</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/more</loc>
+    <lastmod>2026-12-16</lastmod>
   </url>
 </urlset>

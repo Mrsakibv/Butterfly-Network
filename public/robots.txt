@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sakib.zapto.org/sitemap.xml
+Disallow: /admin
+Disallow: /login
+Disallow: /login-required
+Disallow: /profile
+Disallow: /update-password
+Disallow: /store/checkout
+Disallow: /store/order-confirmation
+
+Sitemap: https://butterfly.cc.cd/sitemap.xml

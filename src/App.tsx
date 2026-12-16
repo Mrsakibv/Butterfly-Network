@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { RouterProvider, useRouter } from './hooks/useRouter';
 import { ToastProvider } from './hooks/useToast';
 import { AuthProvider } from './hooks/useAuth';
@@ -14,6 +14,7 @@ import { Footer } from './components/Footer';
 import { JoinModal } from './components/JoinModal';
 import { FloatingNotificationButton } from './components/FloatingNotificationButton';
 import { supabase } from './lib/supabase';
+import { updateSeo } from './lib/seo';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -36,40 +37,46 @@ import { CommandsPage } from './pages/CommandsPage';
 import { VotePage } from './pages/VotePage';
 import { PlayersPage } from './pages/PlayersPage';
 import { LoginPage } from './pages/LoginPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ProfileEditPage } from './pages/ProfileEditPage';
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage }))
+);
+const ProfileEditPage = lazy(() =>
+  import('./pages/ProfileEditPage').then((module) => ({ default: module.ProfileEditPage }))
+);
 import { BlogPage } from './pages/BlogPage';
 import { UpdatePasswordPage } from './pages/UpdatePasswordPage';
-import { SocialPage } from './pages/SocialPage';
+const SocialPage = lazy(() =>
+  import('./pages/SocialPage').then((module) => ({ default: module.SocialPage }))
+);
 import { AdminStore } from './pages/admin/AdminStore';
 import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { StoreCheckoutPage } from './pages/StoreCheckoutPage';
 import { StoreOrderConfirmationPage } from './pages/StoreOrderConfirmationPage';
 
 // Admin Pages
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { AdminImportantLinks } from './pages/admin/AdminImportantLinks';
-import { AdminQuickAccess } from './pages/admin/AdminQuickAccess';
-import { AdminSettings } from './pages/admin/AdminSettings';
-import { AdminGameModes } from './pages/admin/AdminGameModes';
-import { AdminPages } from './pages/admin/AdminPages';
-import { AdminUsers } from './pages/admin/AdminUsers';
-import { AdminContentSection } from './pages/admin/AdminContentSection';
-import { AdminHomeContent } from './pages/admin/AdminHomeContent';
-import { AdminSocial } from './pages/admin/AdminSocial';
-import { AdminApplications } from './pages/admin/AdminApplications';
-import { DynamicPage } from './pages/DynamicPage';
-import { LoginRequiredPage } from './pages/LoginRequiredPage';
-import { AfkRewardsPage } from './pages/AfkRewardsPage';
-import { MorePage } from './pages/MorePage';
-import { AdminLeaderboard } from './pages/admin/AdminLeaderboard';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react';
-import { AdminSeasons } from './pages/admin/AdminSeasons';
-import { AdminMinecraft } from './pages/admin/AdminMinecraft';
-import { AdminAchievements } from './pages/admin/AdminAchievements';
-import { AdminAfk } from './pages/admin/AdminAfk';
-import { AdminMemories } from './pages/admin/AdminMemories';
-import { MemoriesPage } from './pages/MemoriesPage';
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminImportantLinks = lazy(() => import('./pages/admin/AdminImportantLinks').then((m) => ({ default: m.AdminImportantLinks })));
+const AdminQuickAccess = lazy(() => import('./pages/admin/AdminQuickAccess').then((m) => ({ default: m.AdminQuickAccess })));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
+const AdminGameModes = lazy(() => import('./pages/admin/AdminGameModes').then((m) => ({ default: m.AdminGameModes })));
+const AdminPages = lazy(() => import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminPages })));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers').then((m) => ({ default: m.AdminUsers })));
+const AdminContentSection = lazy(() => import('./pages/admin/AdminContentSection').then((m) => ({ default: m.AdminContentSection })));
+const AdminHomeContent = lazy(() => import('./pages/admin/AdminHomeContent').then((m) => ({ default: m.AdminHomeContent })));
+const AdminSocial = lazy(() => import('./pages/admin/AdminSocial').then((m) => ({ default: m.AdminSocial })));
+const AdminApplications = lazy(() => import('./pages/admin/AdminApplications').then((m) => ({ default: m.AdminApplications })));
+const DynamicPage = lazy(() => import('./pages/DynamicPage').then((m) => ({ default: m.DynamicPage })));
+const LoginRequiredPage = lazy(() => import('./pages/LoginRequiredPage').then((m) => ({ default: m.LoginRequiredPage })));
+const AfkRewardsPage = lazy(() => import('./pages/AfkRewardsPage').then((m) => ({ default: m.AfkRewardsPage })));
+const MorePage = lazy(() => import('./pages/MorePage').then((m) => ({ default: m.MorePage })));
+const AdminLeaderboard = lazy(() => import('./pages/admin/AdminLeaderboard').then((m) => ({ default: m.AdminLeaderboard })));
+const AdminSeasons = lazy(() => import('./pages/admin/AdminSeasons').then((m) => ({ default: m.AdminSeasons })));
+const AdminMinecraft = lazy(() => import('./pages/admin/AdminMinecraft').then((m) => ({ default: m.AdminMinecraft })));
+const AdminAchievements = lazy(() => import('./pages/admin/AdminAchievements').then((m) => ({ default: m.AdminAchievements })));
+const AdminAfk = lazy(() => import('./pages/admin/AdminAfk').then((m) => ({ default: m.AdminAfk })));
+const AdminMemories = lazy(() => import('./pages/admin/AdminMemories').then((m) => ({ default: m.AdminMemories })));
+const MemoriesPage = lazy(() => import('./pages/MemoriesPage').then((m) => ({ default: m.MemoriesPage })));
 
 
 /* =========================================================
@@ -391,6 +398,10 @@ function AppContent() {
   }, []);
 
   const shouldSkipAnimation = isMobile && path === '/';
+
+  useEffect(() => {
+    updateSeo(path);
+  }, [path]);
 
   // Password recovery event tracking
   useEffect(() => {
@@ -796,7 +807,15 @@ function AppContent() {
             exit={reduceMotion ? undefined : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            {renderCurrentPage()}
+            <Suspense
+              fallback={
+                <div className="grid min-h-[40vh] place-items-center text-sm text-slate-400">
+                  Loading...
+                </div>
+              }
+            >
+              {renderCurrentPage()}
+            </Suspense>
           </motion.div>
         </AnimatePresence>
         <ToastContainer />
@@ -827,7 +846,15 @@ function AppContent() {
             exit={shouldSkipAnimation || reduceMotion ? undefined : { opacity: 0, clipPath: 'inset(0 0 1.5rem 0)' }}
             transition={shouldSkipAnimation || reduceMotion ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            {renderCurrentPage()}
+            <Suspense
+              fallback={
+                <div className="grid min-h-[40vh] place-items-center text-sm text-slate-400">
+                  Loading...
+                </div>
+              }
+            >
+              {renderCurrentPage()}
+            </Suspense>
           </motion.div>
 
         </AnimatePresence>
