@@ -911,7 +911,7 @@ export const AfkRewardsPage: React.FC = () => {
       if (!result?.success) {
         const messages: Record<string, string> = {
           login_required: 'Promo code redeem করতে login করতে হবে।',
-          empty_code: 'একটি promo code লিখো।',
+          empty_code: 'একটি promo code  লিখো।',
           invalid_code: 'এই promo code সঠিক নয়।',
           inactive_code: 'এই promo code বর্তমানে active নয়।',
           expired_code: 'এই promo code-এর মেয়াদ শেষ।',
