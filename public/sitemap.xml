@@ -1,10 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/css" href="https://www.xml-sitemaps.com/css/sitemap.css"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-       <loc>https://sakib.zapto.org/</loc>
-       <lastmod>2026-09-12T18:04:06+00:00</lastmod>
-       <priority>1.0000</priority>
+    <loc>https://butterfly.cc.cd/</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/leaderboard</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/store</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/social</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/more</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/faq</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/rules</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/contact</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/events</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/gallery</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/commands</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/vote</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/terms</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/players</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/privacy</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/games</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/blog</loc>
+  </url>
+  <url>
+    <loc>https://butterfly.cc.cd/memories</loc>
   </url>
 </urlset>
