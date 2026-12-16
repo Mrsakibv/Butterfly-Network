@@ -3,7 +3,6 @@ import { Plus, Save, Trash2, Eye, EyeOff, Upload, X, Crown, KeyRound, Coins, Spa
 import { AdminLayout, AdminSectionKey } from './AdminLayout';
 import { supabase } from '../../lib/supabase';
 import { logAdminActivity } from '../../lib/adminActivity';
-import { AdminBlogAiPanel } from './AdminBlogAiPanel';
 
 interface PageItem {
   id?: string;
@@ -190,8 +189,7 @@ export const AdminContentSection: React.FC<AdminContentSectionProps> = ({ pageKe
         if (popupItem) setVotePopup(popupItem);
       }
       const productItems = loadedItems.filter((item) => item.extra?.categoryOnly !== 'true');
-      const visibleAdminItems = productItems.filter((item) => item.item_type !== 'blog_ai_settings');
-      setItems(visibleAdminItems.filter((item) => item.item_type !== 'vote_settings'));
+      setItems(productItems.filter((item) => item.item_type !== 'vote_settings'));
       if (pageKey === 'store') {
         setStoreCategories((current) => {
           const custom = loadedItems
@@ -628,8 +626,6 @@ export const AdminContentSection: React.FC<AdminContentSectionProps> = ({ pageKe
       </div>
 
       {message && <div className="mb-4 rounded-xl border border-purple-500/20 bg-purple-500/10 px-4 py-3 text-sm text-purple-300">{message}</div>}
-
-      {pageKey === 'blog' && <AdminBlogAiPanel onGenerated={loadItems} />}
 
       {pageKey === 'store' && showCategoryPanel && (
         <div className="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">

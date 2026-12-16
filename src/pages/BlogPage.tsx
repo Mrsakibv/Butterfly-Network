@@ -1,50 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, User, ArrowRight, BookOpen, ExternalLink, HelpCircle, Link as LinkIcon, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { usePageItems, CmsPageItem } from '../hooks/usePageItems';
 import { useRouter } from '../hooks/useRouter';
-import { updateSeo } from '../lib/seo';
 
 export const BlogPage: React.FC = () => {
   const blogItems = usePageItems('blog');
-  const { path, navigate } = useRouter();
-  let selectedSlug = '';
-  if (path.startsWith('/blog/')) {
-    try {
-      selectedSlug = decodeURIComponent(path.slice('/blog/'.length));
-    } catch {
-      selectedSlug = path.slice('/blog/'.length);
-    }
-  }
-  const slugForPost = (post: CmsPageItem) =>
-    post.extra?.slug ||
-    (post.title.split('|')[0] || post.title)
-      .normalize('NFKD')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 90);
-  const selectedPost =
-    selectedSlug
-      ? blogItems.find((post) => slugForPost(post) === selectedSlug) ?? null
-      : null;
+  const [selectedPost, setSelectedPost] = useState<CmsPageItem | null>(null);
+  const { navigate } = useRouter();
 
   useEffect(() => {
-    if (selectedPost) {
-      updateSeo(path, {
-        title: selectedPost.title,
-        description: selectedPost.description.slice(0, 300),
-      });
-    } else if (selectedSlug) {
-      updateSeo(path, {
-        title: 'Blog post not found | Butterfly Network',
-        description: 'The requested Butterfly Network blog post could not be found.',
-        index: false,
-      });
-    } else {
-      updateSeo('/blog');
-    }
-  }, [path, selectedPost, selectedSlug]);
+    document.title = 'Blog & News | Butterfly Network';
+  }, []);
 
   // Parse extra fields safely
   const parseJson = (str: string) => {
@@ -58,25 +25,6 @@ export const BlogPage: React.FC = () => {
   const getFeatures = (str: string) => {
     return (str || '').split('\n').filter(Boolean);
   };
-
-  const openPost = (post: CmsPageItem) => {
-    navigate(`/blog/${slugForPost(post)}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  if (selectedSlug && !selectedPost && blogItems.length > 0) {
-    return (
-      <div className="mx-auto max-w-xl px-4 pb-24 pt-36 text-center">
-        <h1 className="mb-4 text-3xl font-bold text-white">Blog post not found</h1>
-        <button
-          onClick={() => navigate('/blog')}
-          className="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/5"
-        >
-          Return to Blog
-        </button>
-      </div>
-    );
-  }
 
   const renderSections = (sections: any[]) => {
     return sections.map((section, idx) => (
@@ -118,14 +66,13 @@ export const BlogPage: React.FC = () => {
   if (selectedPost) {
     const qnaList = parseJson(selectedPost.extra?.qna);
     const sectionsList = parseJson(selectedPost.extra?.sections);
-    const sourcesList = parseJson(selectedPost.extra?.sources);
 
     return (
       <div className="pt-28 pb-20">
         <div className="mx-auto max-w-4xl px-4">
           {/* Back Button */}
           <button
-            onClick={() => navigate('/blog')}
+            onClick={() => setSelectedPost(null)}
             className="mb-8 flex items-center gap-2 text-slate-400 transition-colors hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Blog
@@ -206,27 +153,6 @@ export const BlogPage: React.FC = () => {
             </div>
           )}
 
-          {sourcesList.length > 0 && (
-            <section className="mb-12 rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-              <h2 className="mb-4 text-xl font-bold text-white">Sources & further reading</h2>
-              <ul className="space-y-2">
-                {sourcesList.map((source: { title?: string; url?: string }, index: number) => (
-                  <li key={`${source.url}-${index}`}>
-                    <a
-                      href={source.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-purple-300 hover:text-purple-200"
-                    >
-                      {source.title || source.url}
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           {/* Dynamic Content Sections (Point to Point, Images, etc) */}
           <div className="mb-12">
             {renderSections(sectionsList)}
@@ -236,7 +162,7 @@ export const BlogPage: React.FC = () => {
           <div className="flex justify-center border-t border-white/10 pt-12">
             <button
               onClick={() => {
-                navigate('/blog');
+                setSelectedPost(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="flex items-center gap-2 rounded-xl border border-white/10 px-8 py-4 text-sm font-bold text-slate-300 hover:bg-white/5 hover:text-white transition-all hover:border-purple-500/50"
@@ -285,7 +211,10 @@ export const BlogPage: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: index * 0.05 }}
                     className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-all hover:border-purple-500/40 hover:bg-white/[0.05] cursor-pointer"
-                    onClick={() => openPost(post)}
+                    onClick={() => {
+                      setSelectedPost(post);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                   >
                     {/* Image */}
                     {post.image_url ? (
@@ -334,16 +263,7 @@ export const BlogPage: React.FC = () => {
 
                       {/* Title */}
                       <h2 className="mb-2 text-xl font-bold text-white hover:text-purple-300 line-clamp-2">
-                        <a
-                          href={`/blog/${slugForPost(post)}`}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            openPost(post);
-                          }}
-                        >
-                          {post.title}
-                        </a>
+                        {post.title}
                       </h2>
 
                       {/* Info / Excerpt */}
@@ -354,9 +274,9 @@ export const BlogPage: React.FC = () => {
                       {/* Actions */}
                       <div className="mt-auto pt-4 border-t border-white/5 flex items-center justify-between">
                         <button
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openPost(post);
+                          onClick={() => {
+                            setSelectedPost(post);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                           className="inline-flex items-center gap-2 text-sm font-semibold text-purple-400 hover:text-purple-300"
                         >
